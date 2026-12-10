@@ -225,9 +225,9 @@ export const liveSeoAnalysisSchema = seoAnalysisSchema.extend({
   });
 
   const summary = analysis.findings_summary;
-  if (analysis.deterministic_score.version === "1.1") {
+  if (["1.1", "1.2"].includes(analysis.deterministic_score.version)) {
     if (!summary) {
-      context.addIssue({ code: "custom", message: "The version 1.1 response is missing its resolved findings summary.", path: ["findings_summary"] });
+      context.addIssue({ code: "custom", message: "The resolved analysis is missing its resolved findings summary.", path: ["findings_summary"] });
       return;
     }
     const statusCounts = analysis.checks.reduce<Record<CheckStatus, number>>((counts, check) => {
@@ -269,7 +269,7 @@ export const liveSeoAnalysisSchema = seoAnalysisSchema.extend({
       || summary.by_effort.quick !== effortCounts.quick
       || summary.by_effort.moderate !== effortCounts.moderate
       || summary.by_effort.larger_job !== effortCounts.larger_job) {
-      context.addIssue({ code: "custom", message: "The version 1.1 response counts do not reconcile with its checks.", path: ["findings_summary"] });
+      context.addIssue({ code: "custom", message: "The resolved analysis counts do not reconcile with its checks.", path: ["findings_summary"] });
     }
     if (summary.prioritized_check_ids.length !== actualActionIdSet.size
       || new Set(summary.prioritized_check_ids).size !== summary.prioritized_check_ids.length

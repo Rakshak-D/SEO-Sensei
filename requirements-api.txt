@@ -1,8 +1,8 @@
 -r requirements-common.txt
 
 # FastAPI API and optional Gemini service
-fastapi==0.115.6
-uvicorn[standard]==0.29.0
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
 google-genai==2.28.0
 argon2-cffi==25.1.0
 argon2-cffi-bindings==26.1.0

@@ -17,7 +17,7 @@ from ..schemas.responses import ErrorDetail, ErrorResponse
 logger = logging.getLogger("seo_sensei.errors")
 
 
-@dataclass(frozen=True)
+@dataclass
 class APIError(Exception):
     code: str
     message: str

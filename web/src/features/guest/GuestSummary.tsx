@@ -3,10 +3,14 @@ import type { AnalysisReport } from "../analysis/report";
 import { categoryLabels } from "../analysis/schema";
 import { findingsViewModel } from "../analysis/findingsViewModel";
 import { ImpactTag } from "../../components/StatusTag";
+import type { LiveSeoAnalysis } from "../analysis/schema";
+import { AuditComparison } from "./AuditComparison";
 import { buildXrayModel } from "./xrayModel";
 
 type Props = {
   report: AnalysisReport;
+  previousReport?: LiveSeoAnalysis | null;
+  onReaudit?: () => void;
   onSeeFix: (checkId: string) => void;
   onReviewAll: () => void;
   onOpenXray: () => void;
@@ -21,7 +25,7 @@ function hostAndPath(value: string) {
   }
 }
 
-export function GuestSummary({ report, onSeeFix, onReviewAll, onOpenXray }: Props) {
+export function GuestSummary({ report, previousReport, onReaudit, onSeeFix, onReviewAll, onOpenXray }: Props) {
   const [showAllGood, setShowAllGood] = useState(false);
   const { analysis } = report;
   const model = findingsViewModel(report);
@@ -94,6 +98,8 @@ export function GuestSummary({ report, onSeeFix, onReviewAll, onOpenXray }: Prop
         ) : (
           <p className="guest-no-fixes">No actionable fixes were returned by these checks.</p>
         )}
+
+        {onReaudit && <AuditComparison report={report} previous={previousReport} onReaudit={onReaudit} onSeeFix={onSeeFix} />}
 
         <section className="guest-xray-preview" aria-labelledby="guest-xray-preview-title" data-testid="xray-preview">
           <div className="guest-xray-preview-heading">

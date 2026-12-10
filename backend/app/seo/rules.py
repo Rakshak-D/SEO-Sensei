@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 
-SCORING_VERSION = "1.1"
+SCORING_VERSION = "1.2"
 
 CATEGORY_WEIGHTS: dict[str, float] = {
     "technical_indexability": 30.0,

@@ -260,7 +260,7 @@ test("checks computed colours in indeterminate loading and error states", async 
   await expectNoUnapprovedVermilion(page, "Error");
 });
 
-test("discloses that target keywords are not analyzed or sent to the guest API", async ({ page }) => {
+test("submits the page address without unused keyword controls or bearer authorization", async ({ page }) => {
   let submittedBody: unknown;
   let authorization: string | undefined;
   await page.route("**/api/guest/v1/session", (route) => route.fulfill({
@@ -275,9 +275,7 @@ test("discloses that target keywords are not analyzed or sent to the guest API",
   });
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Add a target keyword" }).click();
-  await expect(page.getByText("This is not included in the current audit.")).toBeVisible();
-  await page.getByLabel("Target keyword").fill("solar panels");
+  await expect(page.getByLabel("Target keyword")).toHaveCount(0);
   await submitAudit(page);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
   expect(submittedBody).toEqual({ url: pageUrl });
@@ -594,4 +592,36 @@ test("checks keyboard access, announcements, touch targets, and responsive reflo
   const landscape = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth }));
   console.log("S2-C1 landscape reflow:", JSON.stringify(landscape));
   expect(landscape.scrollWidth).toBeLessThanOrEqual(landscape.width);
+});
+
+test("rechecks the previous URL and reports observed changes after a failed attempt", async ({ page }) => {
+  const api = await installApi(page);
+  await page.goto("/");
+  await submitAudit(page);
+  await page.getByRole("button", { name: "Recheck this page" }).click();
+  await expect(page.getByLabel("Page address")).toBeFocused();
+  await expect(page.getByLabel("Page address")).toHaveValue(pageUrl);
+  api.setError();
+  await page.getByRole("button", { name: "Check page" }).click();
+  await expect(page.getByRole("alert")).toContainText("guest audit limit");
+  await page.getByRole("button", { name: "Return to report" }).click();
+  await expect(page.getByRole("heading", { name: "Summary" })).toBeFocused();
+  const next = analysisFor(null, true);
+  next.checks.push({
+    ...analysisFor("medium").checks[1],
+    is_actionable: false, status: "pass", finding_title: null, impact: null, points: 10,
+    evidence: { observed: "The fetched HTML has a 90-character page description.", value: 90 },
+  });
+  next.findings_summary.total_checks += 1;
+  next.findings_summary.raw_passes += 1;
+  api.setCustomReport(next);
+  await page.getByRole("button", { name: "Recheck this page" }).click();
+  await page.getByRole("button", { name: "Check page" }).click();
+  const comparison = page.getByRole("region", { name: "Verify fixes" });
+  await expect(comparison.getByText("Now passes")).toBeVisible();
+  await expect(comparison.getByText("Meta description", { exact: true })).toBeVisible();
+  await comparison.getByText("Compare evidence").click();
+  await expect(comparison.getByText("No meta description was found in the controlled HTML.")).toBeVisible();
+  await expect(comparison.getByText("The fetched HTML has a 90-character page description.")).toBeVisible();
+  await expect(comparison.getByText("Only checks returned in both runs are compared.")).toBeVisible();
 });

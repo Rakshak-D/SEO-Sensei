@@ -1,35 +1,52 @@
 # SEO-Sensei
 
-SEO-Sensei is an evidence-first SEO analysis platform. The API fetches pages
-through a SafeFetcher, runs deterministic technical/content checks, and can add
-optional Gemini recommendations. The deterministic score never depends on AI.
+SEO Sensei audits one public page and shows the HTML evidence behind the fixes.
+The React workbench includes a prioritized fix list, Page X-ray, on-page
+observations and approximate search and social previews. Guest users can
+recheck the same page and compare actionable findings across two runs in the
+current tab.
 
-The Streamlit dashboard and Manifest V3 Chrome extension are authenticated API
-clients; neither performs crawling or calls Gemini directly.
+The FastAPI service uses one SafeFetcher and a versioned deterministic analyzer.
+The Streamlit dashboard and Chrome extension are authenticated API clients.
+Gemini is optional for supported authenticated API features. Browser audits
+continue to work without a Gemini key.
 
-## Current scope
+## Open the workbench
 
-- URL analysis with deterministic, versioned 0–100 scoring
-- bounded technical, metadata, headings, links, images, structured-data and
-  social metadata checks
-- optional typed AI recommendations and article generation
-- authenticated FastAPI API with bounded in-memory rate limits
-- API-only Streamlit dashboard and configurable-token Chrome extension
+Use Node 24 and run these commands from the repository root.
 
-Competitor discovery, backlink analysis, rank tracking, traffic/authority
-claims, and measured page-speed tooling are intentionally outside the current
-scope. See [`docs/seo-scoring.md`](docs/seo-scoring.md) for score semantics.
+```powershell
+Set-Location web
+npm ci
+npm run dev
+```
 
-## Technology
+Open the loopback address Vite prints, then select **Example: Northstar Solar**
+to inspect the bundled fictional report. A standalone Vite server serves the
+example. Live audits require the web app and API behind the same HTTPS origin.
 
-| Component | Technologies |
-| --- | --- |
-| API | FastAPI, Uvicorn, Pydantic v2 |
-| Fetching | HTTPX/httpcore SafeFetcher with SSRF and size controls |
-| AI | Google GenAI SDK (`google-genai`) behind a typed service boundary |
-| Dashboard | Streamlit API client |
-| Extension | Vanilla JavaScript, Manifest V3 |
-| Quality | Pytest, coverage, Ruff, Mypy, GitHub Actions |
+For live local integration, follow the [HTTPS integration workflow](docs/development.md#authenticated-https-integration-test).
+For a managed deployment, use the [Caddy and Compose setup](docs/deployment.md).
+Guest audits are opt-in and require the exact HTTPS origin, a reviewed
+single-process configuration and Turnstile credentials in production.
+See [Security](docs/security.md) for the deployment boundaries.
+
+## Read a report
+
+1. Enter a public HTTP or HTTPS URL and select **Check page**.
+2. Open **Fix list** to inspect evidence and recommended actions.
+3. Use **Page X-ray** to locate the relevant page element, and **Previews** to review approximate search and sharing text.
+4. After changing the website, choose **Recheck this page** in Summary, submit the prefilled URL and review **Verify fixes**.
+
+Comparison covers checks present in both reports when the final URL and scoring
+version match. The reports remain in memory. The analyzer inspects fetched HTML
+and response signals. Its [score](docs/seo-scoring.md) is an engineering
+heuristic. PageSpeed measurements, rankings, backlinks and live index status
+are outside the input data.
+
+For the Chrome extension, load `frontend/` unpacked and configure its
+approved API origin and token as described in the [extension guide](docs/extension.md).
+The extension is maintained separately from the React bundle.
 
 ## Developer setup
 
@@ -115,10 +132,11 @@ topology and an optional paid AWS single-host alternative.
 
 ```mermaid
 flowchart LR
-    Client[Dashboard or extension] --> API[Authenticated FastAPI API]
+    Web[React workbench] --> API[FastAPI]
+    Client[Dashboard or extension] --> API
     API --> Fetch[SafeFetcher]
     Fetch --> Engine[Deterministic SEO analyzer and score]
-    Engine --> AI[Optional typed Gemini recommendations]
+    Engine --> AI[Optional Gemini for authenticated clients]
     Engine --> API
     AI --> API
 ```
@@ -131,6 +149,7 @@ Security and operational details:
 - [`docs/extension.md`](docs/extension.md)
 - [`docs/development.md`](docs/development.md)
 - [`docs/operations.md`](docs/operations.md)
+- [Product qualification](docs/product-qualification.md)
 
 ## License
 

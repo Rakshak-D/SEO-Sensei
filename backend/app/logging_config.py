@@ -64,4 +64,7 @@ def configure_logging(level: str = "INFO") -> None:
     root.handlers.clear()
     root.addHandler(handler)
     root.setLevel(getattr(logging, level.upper(), logging.INFO))
+    # The app's fetch logs record safe timing and status. Transport logs can include submitted URLs.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     root._seo_sensei_configured = True  # type: ignore[attr-defined]

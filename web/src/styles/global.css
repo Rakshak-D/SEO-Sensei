@@ -1,5 +1,8 @@
 * { box-sizing: border-box; }
 html { min-width: 320px; background: var(--canvas); scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
 body { min-width: 320px; margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.55 var(--sans); }
 button, input, select { color: inherit; font: inherit; }
 button { cursor: pointer; }
@@ -15,11 +18,11 @@ a:hover { color: var(--accent-hover); }
   top: 8px;
   left: 8px;
   padding: 10px 14px;
-  transform: translateY(-150%);
+  clip-path: inset(50%);
   background: var(--ink);
   color: #fffefa;
 }
-.skip-link:focus { transform: translateY(0); }
+.skip-link:focus { clip-path: none; }
 .masthead, .page-shell, .site-footer {
   width: min(calc(100% - 56px), var(--content));
   margin-right: auto;

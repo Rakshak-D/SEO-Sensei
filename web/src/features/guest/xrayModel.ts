@@ -274,13 +274,13 @@ export function buildXrayModel(
     baseRegion("head-sharing", "Social sharing metadata", socialObservation(analysis)),
   ];
   const regions = [
-    baseRegion("unassessed-header", "Header area", { value: "Not assessed. No header or navigation content was returned.", assessment: "not_assessed" }),
+    baseRegion("unassessed-header", "Header area", { value: "Header and navigation are outside these checks.", assessment: "not_assessed" }),
     baseRegion("primary-heading", "Primary heading (H1)", headingsObservation(analysis, "h1")),
     baseRegion("subheadings", "Subheadings", headingsObservation(analysis, "subheadings")),
     baseRegion("visible-content", "Visible page text", contentObservation(analysis)),
     baseRegion("images", "Images", imageObservation(analysis)),
     baseRegion("links", "Links", linkObservation(analysis)),
-    baseRegion("unassessed-footer", "Footer area", { value: "Not assessed. No footer content was returned.", assessment: "not_assessed" }),
+    baseRegion("unassessed-footer", "Footer area", { value: "Footer content is outside these checks.", assessment: "not_assessed" }),
   ];
   const regionIndex = new Map<XrayRegionId, XrayRegion>([...headMetadata, ...regions].map((region) => [region.id, region]));
   [...headMetadata, ...regions].forEach((region) => applyFindings(region, analysis.checks, priorities));

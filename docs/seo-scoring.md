@@ -1,6 +1,6 @@
 # Deterministic SEO scoring
 
-SEO Sensei uses deterministic scoring model version `1.1`. The score is a bounded engineering heuristic for the checks and fetch signals listed below. It is not a search-ranking prediction and does not establish current index status, traffic, user experience, or rich-result eligibility.
+SEO Sensei uses deterministic scoring model version `1.2`. The score is a bounded engineering heuristic for the checks and fetch signals listed below. It is not a search-ranking prediction and does not establish current index status, traffic, user experience, or rich-result eligibility.
 
 ## Categories and weights
 
@@ -23,6 +23,12 @@ The eight weights still sum to 100. The score calculation is unchanged from vers
 4. Sum the rounded category contributions, round to the nearest integer, and clamp the result to `0..100`.
 
 Formally, for category `c`, `category_c = round2(weight_c * (sum(points_c) / sum(max_points_c)))`; an empty denominator uses ratio `1`. `overall = clamp(round(sum(category_c)), 0, 100)`, using Python's built-in `round` behavior (ties to even). Checks, weights, and thresholds are deterministic and use no current time, randomness, Gemini output, or network access in the scoring calculation.
+
+## Version 1.2 observations
+
+- Heading hierarchy uses the sequence of heading elements in the fetched source from H1 through H6. It reports unique downward-level skips, up to 20. Returning to a higher level is allowed. Grouped heading excerpts retain their existing H1–H3 shape.
+- JSON-LD blocks must decode as strict JSON objects or arrays. Scalars, non-JSON constants, malformed documents and blocks beyond the decoder's supported nesting depth count as malformed. A parseable block still needs separate schema validation.
+- Check IDs, category weights, point rules and API field shapes are stable. Corrected observations can change status and points for affected pages. The bundled fictional example remains a recorded version 1.1 report.
 
 ## Version 1.1 changes
 

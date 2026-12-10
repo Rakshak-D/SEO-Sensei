@@ -99,3 +99,31 @@ def test_canonical_variants_and_score_bounds() -> None:
     assert 0 <= empty.deterministic_score.overall_score <= 100
     assert "meta_keywords" not in empty.model_dump()
     assert "suggested_keywords" not in empty.model_dump()
+
+
+def test_json_ld_reports_invalid_blocks_and_keeps_valid_neighbors() -> None:
+    blocks = [
+        "false",
+        "null",
+        '{"@type":"Invalid","count":NaN}',
+        '[null,{"@type":["Article","Article"],"nested":{"@type":"Person"}}]',
+    ]
+    html = "".join(f'<script type="application/ld+json">{block}</script>' for block in blocks)
+    result = analyze_html(html, "https://example.com/", fetch())
+    assert result.structured_data.block_count == 4
+    assert result.structured_data.malformed_blocks == 3
+    assert result.structured_data.valid_blocks == 1
+    assert result.structured_data.types == ["Article", "Person"]
+    assert check(result, "json_ld").status == CheckStatus.FAIL
+
+
+def test_heading_hierarchy_uses_document_order_through_h6() -> None:
+    html = "<h1>Start</h1><h3>Deep</h3><h2>Next</h2><h4>Deeper</h4><h5>Detail</h5><h6>Final</h6>"
+    result = analyze_html(html, "https://example.com/", fetch())
+    assert result.headings.hierarchy_jumps == ["h1 to h3", "h2 to h4"]
+    assert check(result, "heading_hierarchy").status == CheckStatus.WARNING
+
+    html = "<h1>Start</h1><h2>Section</h2><h3>Detail</h3><h2>Next section</h2>"
+    result = analyze_html(html, "https://example.com/", fetch())
+    assert result.headings.hierarchy_jumps == []
+    assert check(result, "heading_hierarchy").status == CheckStatus.PASS

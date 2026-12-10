@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
+from collections.abc import Iterator
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
@@ -48,6 +49,7 @@ from .rules import (
 
 STOP_WORDS = frozenset("a an and are as at be by for from in is it of on or that the this to with your".split())
 MIXED_CONTENT_RE = re.compile(r"(?:src|href|action)\s*=\s*['\"]http://", re.IGNORECASE)
+HEADING_LEVELS = {f"h{level}": level for level in range(1, 7)}
 HREFLANG_RE = re.compile(r"^(?:[a-z]{2,3}(?:-[A-Z]{2}|-[0-9]{3})?|x-default)$")
 
 
@@ -70,6 +72,8 @@ class _SEOHTMLParser(HTMLParser):
         self.images: list[dict[str, str]] = []
         self.headings: dict[str, list[str]] = {"h1": [], "h2": [], "h3": []}
         self.empty_heading_count = 0
+        self.hierarchy_jumps: list[str] = []
+        self._previous_heading_level = 0
         self.html_lang: str | None = None
         self.charset: str | None = None
         self.viewport: str | None = None
@@ -101,6 +105,14 @@ class _SEOHTMLParser(HTMLParser):
             self.links.append(attr_map)
         if tag == "img":
             self.images.append(attr_map)
+        level = HEADING_LEVELS.get(tag)
+        if level is not None:
+            previous = self._previous_heading_level
+            if previous and level > previous + 1 and len(self.hierarchy_jumps) < 20:
+                jump = f"h{previous} to h{level}"
+                if jump not in self.hierarchy_jumps:
+                    self.hierarchy_jumps.append(jump)
+            self._previous_heading_level = level
         if tag in self.headings:
             self._heading = (tag, [])
         if tag == "a":
@@ -243,28 +255,44 @@ def _robots_directives(parser: _SEOHTMLParser, fetch: FetchMetadata) -> list[str
 def _json_ld_info(blocks: list[str]) -> StructuredDataInfo:
     valid = 0
     malformed = 0
-    types: list[str] = []
+    types: dict[str, None] = {}
 
-    def collect(value: object) -> None:
-        if isinstance(value, dict):
-            item_type = value.get("@type")
-            values = item_type if isinstance(item_type, list) else [item_type]
-            for item in values:
-                if isinstance(item, str) and item and item not in types:
-                    types.append(item[:100])
-            for nested in value.values():
-                collect(nested)
-        elif isinstance(value, list):
-            for nested in value:
-                collect(nested)
+    def reject_constant(token: str) -> None:
+        raise ValueError(f"{token} is not a JSON constant")
+
+    def collect(value: dict | list) -> None:
+        exhausted = object()
+        pending: list[Iterator[object]] = [iter([value])]
+        while pending and len(types) < 30:
+            item = next(pending[-1], exhausted)
+            if item is exhausted:
+                pending.pop()
+            elif isinstance(item, dict):
+                item_type = item.get("@type")
+                values = item_type if isinstance(item_type, list) else [item_type]
+                for candidate in values:
+                    if isinstance(candidate, str) and candidate.strip():
+                        types[candidate.strip()[:100]] = None
+                        if len(types) == 30:
+                            return
+                pending.append(iter(item.values()))
+            elif isinstance(item, list):
+                pending.append(iter(item))
 
     for block in blocks:
         try:
-            collect(json.loads(block.strip()))
-            valid += 1
-        except (TypeError, ValueError, json.JSONDecodeError):
+            value = json.loads(block.strip(), parse_constant=reject_constant)
+        except (ValueError, RecursionError):
             malformed += 1
-    return StructuredDataInfo(block_count=len(blocks), valid_blocks=valid, malformed_blocks=malformed, types=types[:30])
+            continue
+        if not isinstance(value, (list, dict)):
+            malformed += 1
+            continue
+        collect(value)
+        valid += 1
+    return StructuredDataInfo(
+        block_count=len(blocks), valid_blocks=valid, malformed_blocks=malformed, types=list(types)
+    )
 
 
 def _check(
@@ -369,21 +397,14 @@ def analyze_html(html: str, final_url: str, fetch: FetchMetadata) -> SEOAnalysis
     with_alt = images_total - missing_alt
     nonempty_alt = sum("alt" in image and bool(image.get("alt", "").strip()) for image in parser.images)
     alt_coverage = round((with_alt / images_total) * 100, 2) if images_total else 0.0
+    jumps = parser.hierarchy_jumps
     headings = HeadingSummary(
         h1=parser.headings["h1"][:20],
         h2=parser.headings["h2"][:50],
         h3=parser.headings["h3"][:100],
         empty_heading_count=parser.empty_heading_count,
-        hierarchy_jumps=[],
+        hierarchy_jumps=jumps,
     )
-    previous_level = 0
-    jumps: list[str] = []
-    for level, tag in [(1, "h1"), (2, "h2"), (3, "h3")]:
-        if parser.headings[tag]:
-            if previous_level and level - previous_level > 1:
-                jumps.append(f"h{previous_level} to h{level}")
-            previous_level = level
-    headings.hierarchy_jumps.extend(jumps[:20])
 
     metadata = PageMetadata(
         title=title,

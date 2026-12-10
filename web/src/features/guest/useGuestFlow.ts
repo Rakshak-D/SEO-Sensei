@@ -8,6 +8,7 @@ export type GuestFlowState = {
   phase: GuestPhase;
   session: GuestSession | null;
   report: LiveSeoAnalysis | null;
+  previousReport: LiveSeoAnalysis | null;
   errorCode: string | null;
   message: string;
   widgetEpoch: number;
@@ -17,6 +18,7 @@ const initialState: GuestFlowState = {
   phase: "idle",
   session: null,
   report: null,
+  previousReport: null,
   errorCode: null,
   message: "",
   widgetEpoch: 0,
@@ -42,7 +44,7 @@ export function useGuestFlow(enabled: boolean) {
     requestController.current = controller;
     sessionRef.current = null;
     challengeTokenRef.current = null;
-    setState((previous) => ({ ...initialState, phase: "bootstrapping", widgetEpoch: previous.widgetEpoch + 1 }));
+    setState((previous) => ({ ...previous, session: null, errorCode: null, message: "", phase: "bootstrapping", widgetEpoch: previous.widgetEpoch + 1 }));
     try {
       const session = await getGuestSession(controller.signal);
       if (!mounted.current || requestId !== generation.current) return null;
@@ -51,7 +53,6 @@ export function useGuestFlow(enabled: boolean) {
         ...previous,
         phase: session.bot_check_required ? "verifying" : "ready",
         session,
-        report: null,
         errorCode: null,
         message: "",
       }));
@@ -59,7 +60,8 @@ export function useGuestFlow(enabled: boolean) {
       if (!mounted.current || requestId !== generation.current) return null;
       const safe = safeErrorMessage(error);
       setState((previous) => ({
-        ...initialState,
+        ...previous,
+        session: null,
         phase: "error",
         errorCode: safe.code,
         message: safe.message,
@@ -150,7 +152,15 @@ export function useGuestFlow(enabled: boolean) {
       const report = await analyzeGuestUrl(url, session.csrf_token, challengeToken ?? undefined, controller.signal);
       if (!mounted.current || requestId !== generation.current) return null;
       challengeTokenRef.current = null;
-      setState((previous) => ({ ...previous, phase: "success", report, errorCode: null, message: "", widgetEpoch: previous.widgetEpoch + 1 }));
+      setState((previous) => ({
+        ...previous,
+        phase: "success",
+        report,
+        previousReport: previous.report?.requested_url === report.requested_url ? previous.report : null,
+        errorCode: null,
+        message: "",
+        widgetEpoch: previous.widgetEpoch + 1,
+      }));
       return report;
     } catch (error) {
       if (!mounted.current || requestId !== generation.current) return null;
@@ -188,16 +198,18 @@ export function useGuestFlow(enabled: boolean) {
   }, [state.phase]);
 
   const startNewAudit = useCallback(() => {
+    cancel();
     challengeTokenRef.current = null;
     setState((previous) => ({
       ...previous,
       phase: previous.session?.bot_check_required ? "verifying" : previous.session ? "ready" : "error",
       report: null,
+      previousReport: null,
       errorCode: null,
       message: "",
       widgetEpoch: previous.widgetEpoch + 1,
     }));
-  }, []);
+  }, [cancel]);
 
   const retry = useCallback(() => {
     if (!sessionRef.current) {

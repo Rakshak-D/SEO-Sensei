@@ -69,8 +69,7 @@ npm run test:e2e
 npm run build
 ```
 
-The Vite server does not proxy to FastAPI. Without the protected Caddy
-integration, the UI reports live authentication unavailable and offers the
+The Vite server does not proxy to FastAPI. Without the same-origin HTTPS API, the UI reports live audits unavailable and offers the
 explicit Northstar Solar fictional example. A failed live API call never falls
 back to that fixture. The fixture equality check compares `web/public/fixtures/`
 with `design/seo-sensei/fixtures/`.
@@ -97,10 +96,7 @@ pwsh -File tests/integration/run_phase2d_local.ps1
 
 The script checks that loopback port `8443` is free, starts a uniquely named
 Compose project bound only to `127.0.0.1`, obtains Caddy's temporary local CA,
-adds that certificate to the current user's Windows trust store for the test,
-and removes that exact certificate and project after the run. Playwright uses
-its own Chromium context; an existing browser profile is never opened. TLS
-verification remains enabled.
+passes that certificate to curl and Node for validated HTTPS requests, and removes the temporary file and project after the run. The Windows Playwright configuration uses a disposable Chromium context with certificate errors ignored for this harness. The user's trust store is unchanged.
 
 On Linux, the equivalent commands are:
 
@@ -159,8 +155,7 @@ Those tests do not crawl public websites or call Gemini. The integration job
 temporarily trusts its generated Caddy CA and removes its containers and CA
 afterward.
 
-The frontend development dependency tree has a previously reported moderate
-npm advisory; it remains a separately reviewed dependency-maintenance item.
+Use `npm audit` and `npm audit --omit=dev` from `web/` to review the full and runtime dependency trees.
 
 ## Installed extension runtime check
 

@@ -407,8 +407,8 @@ describe("public guest audit journey", () => {
     expect(screen.getByText("A guide to home solar planning")).toBeVisible();
     expect(screen.getByText("Plan a home solar project")).toBeVisible();
     expect(screen.getByText("241 visible words found.")).toBeVisible();
-    expect(screen.getByText("Not assessed. No header or navigation content was returned.")).toBeVisible();
-    expect(screen.getByText("Not assessed. No footer content was returned.")).toBeVisible();
+    expect(screen.getByText("Header and navigation are outside these checks.")).toBeVisible();
+    expect(screen.getByText("Footer content is outside these checks.")).toBeVisible();
     expect(screen.getByRole("link", { name: "Page X-ray" })).toHaveAttribute("aria-current", "page");
 
     const pin = screen.getByRole("button", { name: "Priority 1: Add a page description.; open matching fix" });

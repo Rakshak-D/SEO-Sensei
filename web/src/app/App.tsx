@@ -296,7 +296,7 @@ export function App() {
     const request = focusRequest.current;
     if (!request) return;
     let target: HTMLElement | null = null;
-    if (request === "url") target = document.getElementById("page-url");
+    if (request === "url") target = document.getElementById("page-url") ?? document.getElementById("guest-page-url");
     if (request === "username") target = document.getElementById("login-username");
     if (request === "finding") {
       target = Array.from(document.querySelectorAll<HTMLElement>("[data-finding-id]"))
@@ -544,10 +544,15 @@ export function App() {
     if (route.view === "entry") {
       view = <GuestHome
         flow={guestFlow.state}
+        initialUrl={guestReport?.analysis.requested_url ?? ""}
+        onReturnToReport={guestReport ? () => {
+          guestFlow.cancel();
+          navigate({ ...route, source: "guest", view: "overview", check: "" }, { focus: "heading" });
+        } : undefined}
         onAnalyze={(url) => {
           setEntryValue(url);
           void guestFlow.analyze(url).then((analysis) => {
-            if (!analysis) return;
+            if (!analysis || currentRoute.current.operator || currentRoute.current.view !== "entry") return;
             setEntryValue(analysis.requested_url);
             navigate({ ...currentRoute.current, operator: false, source: "guest", view: "overview", check: "", mode: "review", status: "all", q: "" }, { focus: "heading" });
           });
@@ -569,6 +574,10 @@ export function App() {
     } else if (activeReport && route.view === "overview") {
       view = <GuestSummary
         report={activeReport}
+        previousReport={activeReport.source === "guest" ? guestFlow.state.previousReport : null}
+        onReaudit={activeReport.source === "guest" ? () => navigate(
+          { ...route, view: "entry", check: "", q: "", status: "all" }, { focus: "url" },
+        ) : undefined}
         onSeeFix={(checkId) => navigate({ ...route, view: "findings", check: checkId, mode: "review", q: "", status: "all" }, { focus: "finding" })}
         onReviewAll={() => navigate({ ...route, view: "findings", check: "", mode: "review", q: "", status: "all" }, { focus: "heading" })}
         onOpenXray={() => navigate({ ...route, view: "xray", check: "" }, { focus: "xray" })}
@@ -678,8 +687,8 @@ export function App() {
           onOperator={openOperatorEntry}
         >{view}</GuestNavigation>
         <footer className="guest-footer">
-          <span>Reports are kept in memory only.</span>
-          <span>Guest audits use deterministic page checks; no AI request is made.</span>
+          <span>Guest reports stay in this tab until reload.</span>
+          <span>Audits inspect the HTML returned by the server.</span>
         </footer>
       </div>
     );

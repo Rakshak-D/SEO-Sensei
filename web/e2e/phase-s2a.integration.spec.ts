@@ -117,7 +117,8 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
   });
   await capture(page, "home-desktop-1440x900.png");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("button", { name: "New audit" })).toBeVisible();
+  await expect(page.getByLabel("Page address")).toBeVisible();
+  await expect(page.getByRole("button", { name: "New audit" })).toHaveCount(0);
   await capture(page, "home-mobile-390x844.png");
   let releaseAnalysis!: () => void;
   const analysisGate = new Promise<void>((resolveGate) => {
@@ -161,7 +162,7 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
     };
   };
   requestContract(normalRequest, warningUrl);
-  expect(normal.deterministic_score.version).toBe("1.1");
+  expect(normal.deterministic_score.version).toBe("1.2");
   expect(normal.checks).toHaveLength(23);
   expect(normal.findings_summary.actionable_count).toBeGreaterThanOrEqual(2);
   await page.unroute("**/api/guest/v1/analyse-url");
@@ -304,7 +305,7 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
       prioritized_check_ids: string[];
     };
   };
-  expect(noindex.deterministic_score.version).toBe("1.1");
+  expect(noindex.deterministic_score.version).toBe("1.2");
   expect(noindex.findings_summary.verdict.toLowerCase()).toContain(
     "not to index",
   );
@@ -500,8 +501,8 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
   await capture(page, "fix-list-mobile-390x844.png");
   await page.locator(".guest-mobile-tabs a").first().click();
   await page.getByRole("button", { name: "More", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Pages" })).toBeVisible();
-  expect(await page.locator(".guest-more-sheet li").count()).toBe(10);
+  const pages = page.getByRole("dialog", { name: "Pages" });
+  await expect(pages.getByRole("link")).toHaveText(["Summary", "Fix list", "Page X-ray", "On-page", "Previews"]);
   expect(
     await page.locator(".guest-mobile-xray .guest-nav-count").count(),
   ).toBe(0);
@@ -530,7 +531,13 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
   await capture(page, "guest-error-390x844.png");
   await page.unroute("**/api/guest/v1/analyse-url");
   await page.goto("/");
-  for (let index = 0; index < 5; index += 1) await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to page content" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "SEO Sensei, new audit" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Operator sign in" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByLabel("Page address")).toBeFocused();
   expect(
     await page
@@ -601,7 +608,7 @@ test("renders On-page and Previews from two controlled HTTPS analyses", async ({
     checks: unknown[];
     findings_summary: { actionable_count: number };
   };
-  expect(warningAnalysis.deterministic_score.version).toBe("1.1");
+  expect(warningAnalysis.deterministic_score.version).toBe("1.2");
   expect(warningAnalysis.checks).toHaveLength(23);
   expect(warningAnalysis.findings_summary.actionable_count).toBeGreaterThan(0);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
@@ -672,7 +679,7 @@ test("renders On-page and Previews from two controlled HTTPS analyses", async ({
     findings_summary: { actionable_count: number };
     social_metadata: { og_title: string | null; twitter_title: string | null };
   };
-  expect(richAnalysis.deterministic_score.version).toBe("1.1");
+  expect(richAnalysis.deterministic_score.version).toBe("1.2");
   expect(richAnalysis.checks).toHaveLength(23);
   expect(richAnalysis.findings_summary.actionable_count).toBe(0);
   expect(richAnalysis.social_metadata.og_title).toBeTruthy();

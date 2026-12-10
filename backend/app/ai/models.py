@@ -35,10 +35,19 @@ class SEORecommendation(BaseModel):
     evidence: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1_000)] = ""
 
 
+class GroundedRecommendation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    check_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    explanation: RecommendationText
+    priority: RecommendationPriority
+    recommendation: RecommendationText
+
+
 class SEORecommendationsResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    recommendations: list[SEORecommendation] = Field(default_factory=list, max_length=10)
+    recommendations: list[GroundedRecommendation] = Field(default_factory=list, max_length=10)
 
 
 class AIRecommendationsResult(BaseModel):

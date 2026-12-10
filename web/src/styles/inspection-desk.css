@@ -1,0 +1,57 @@
+:root {
+  --desk-paper: #fafaf7;
+  --desk-sheet: #fff;
+  --desk-base: #eeede8;
+  --desk-ink: #14130f;
+  --desk-muted: #5c5952;
+  --desk-rule: #ddd8cf;
+  --desk-radius: 8px;
+  --desk-mono: "JetBrains Mono", monospace;
+}
+
+.guest-main:has(.guest-home) { max-width: 1312px; padding: clamp(20px, 4vw, 56px); }
+.guest-home { max-width: none; margin: 0; }
+.entry-desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.entry-intake { min-width: 0; }
+.guest-home h1 { max-width: 14ch; margin-top: 0; font-size: clamp(40px, 5.25vw, 76px); font-weight: 740; letter-spacing: -.065em; line-height: .99; }
+.guest-home-support { max-width: 41ch; }
+.entry-intake .guest-examples { margin-top: var(--space-6); padding-top: var(--space-3); }
+.inspection-desk { min-width: 0; display: grid; align-content: start; gap: var(--space-6); padding: clamp(16px, 3vw, 40px); border: 1px solid var(--desk-rule); background: var(--desk-base); color: var(--desk-ink); }
+.inspection-desk-header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); border-bottom: 1px solid var(--desk-rule); padding-bottom: var(--space-3); }
+.inspection-desk-header h2 { margin: 0; font-size: 19px; }
+.inspection-desk-header span { color: var(--desk-muted); font: 12px/1.4 var(--desk-mono); }
+.inspection-plates { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.inspection-plates li:nth-child(2) { margin-left: var(--space-3); }
+.inspection-plates li:nth-child(3) { margin-left: var(--space-6); }
+.inspection-plates li:nth-child(4) { margin-left: var(--space-8); }
+.inspection-plates button { display: grid; grid-template-columns: minmax(66px, 25%) minmax(0, 1fr); align-items: center; gap: var(--space-2); width: calc(100% - 4px); min-height: 52px; padding: var(--space-2) var(--space-3); border: 1px solid var(--desk-rule); border-left: 4px solid var(--desk-rule); background: var(--desk-sheet); color: var(--desk-ink); text-align: left; }
+.inspection-plates button span { color: var(--desk-muted); font: 12px/1.4 var(--desk-mono); }
+.inspection-plates button[aria-pressed="true"] { border-left-color: var(--desk-ink); background: var(--desk-paper); transform: translateX(4px); }
+.inspection-plates button:hover { border-bottom-color: var(--desk-muted); }
+.inspection-annotation { min-block-size: 3em; margin: 0; border-top: 1px solid var(--desk-rule); padding-top: var(--space-3); line-height: 1.5; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .guest-app .inspection-plates button { transition: transform 150ms ease-out !important; }
+}
+@media (max-width: 760px) {
+  .entry-desk { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+  .guest-home h1 { max-width: 14ch; }
+}
+
+.audit-comparison { margin-top: var(--space-8); padding: var(--space-4); border-block: 1px solid var(--desk-rule); }
+.audit-comparison > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.audit-comparison h2, .audit-comparison p { margin: 0; }
+.audit-comparison p { margin-top: var(--space-2); color: var(--desk-muted); }
+.audit-comparison ul { margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+.audit-comparison li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--desk-rule); }
+.audit-comparison details { min-width: 0; }
+.audit-comparison details[open] { flex-basis: 100%; }
+.audit-comparison summary { display: list-item; min-height: 44px; padding: var(--space-2) 0; cursor: pointer; }
+.audit-comparison dl { margin: 0; overflow-wrap: anywhere; }
+.audit-comparison dt { margin-top: var(--space-2); font-weight: 700; }
+.audit-comparison dd { margin: 0; }
+.audit-comparison li > span { color: var(--desk-muted); font: 12px/1.4 var(--desk-mono); }
+
+@media (max-width: 1023px) {
+  .guest-app-layout.has-report { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+}

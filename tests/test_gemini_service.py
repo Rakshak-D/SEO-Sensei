@@ -98,11 +98,10 @@ def recommendation_json(priority: str = "high") -> str:
         {
             "recommendations": [
                 {
-                    "issue": "Missing H1",
+                    "check_id": "h1_structure",
                     "explanation": "The deterministic findings show no usable H1.",
                     "priority": priority,
                     "recommendation": "Add a clear primary heading.",
-                    "evidence": "Found 0 H1 elements.",
                 }
             ]
         }
@@ -116,6 +115,9 @@ def test_recommendations_use_json_mode_and_preserve_score() -> None:
     result = asyncio.run(service_instance.recommendations(page))
     assert result.state == AIRecommendationState.AVAILABLE
     assert result.recommendations[0].priority.value == "high"
+    observed = next(check for check in page.checks if check.id == "h1_structure")
+    assert result.recommendations[0].evidence == observed.evidence.observed
+    assert result.recommendations[0].issue == observed.finding_title
     assert page.deterministic_score == before
     call = client.aio.models.calls[0]
     assert call["model"] == "gemini-3.8-flash"
@@ -145,6 +147,15 @@ def test_recommendations_use_json_mode_and_preserve_score() -> None:
 )
 def test_malformed_or_invalid_recommendations_degrade_safely(payload: str) -> None:
     result = asyncio.run(service([payload])[0].recommendations(analysis()))
+    assert result.state == AIRecommendationState.INVALID_RESPONSE
+    assert result.recommendations == []
+
+
+@pytest.mark.parametrize("check_id", ["manufactured-finding", "retrieval_success"])
+def test_recommendation_rejects_unobserved_or_passing_check(check_id: str) -> None:
+    payload = json.loads(recommendation_json())
+    payload["recommendations"][0]["check_id"] = check_id
+    result = asyncio.run(service([json.dumps(payload)])[0].recommendations(analysis()))
     assert result.state == AIRecommendationState.INVALID_RESPONSE
     assert result.recommendations == []
 
@@ -348,7 +359,7 @@ def test_provider_schema_projection_preserves_application_structure() -> None:
 
     recommendations = gemini_response_schema(SEORecommendationsResponse)
     item_schema = recommendations["properties"]["recommendations"]["items"]
-    assert item_schema["required"] == ["issue", "explanation", "priority", "recommendation"]
+    assert item_schema["required"] == ["check_id", "explanation", "priority", "recommendation"]
     assert item_schema["properties"]["priority"]["enum"] == ["high", "medium", "low"]
 
 

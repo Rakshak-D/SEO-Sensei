@@ -1,0 +1,90 @@
+# SEO Sensei product qualification
+
+## Candidate and acceptance
+
+Baseline `fc588cdbfb0b751b607bc540b5ffe306bac26d8c`, the S2-C1 branch with the Evidence Ledger and guest report. Candidate branch `codex/product-qualification` lives in an isolated worktree. The original branch and its four untracked paths were preserved. No remote branch or public deployment was changed.
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Product and UX | PASS | Audit-first opening, interactive inspection layers, live evidence, actionable fixes and same-page comparison. Removed unwired controls. |
+| Deterministic engine and contracts | PASS | Scoring 1.2 over the same stable 23 checks. Live response validation supports 1.1 and 1.2, including findings reconciliation. Historical fictional fixture retained. |
+| Guest and operator workflows | PASS | Built React app through same-origin FastAPI over loopback HTTPS with production fetching. Two public pages, same-page rerun, missing-page error, operator sign-in, protected analysis and sign-out. |
+| Streamlit | PASS | Streamlit AppTest submitted a public URL to the live HTTPS API using a disposable bearer credential and rendered ten report metrics. |
+| Chrome extension | PARTIAL | Installed unpacked in Chromium 158 on Windows and Linux. Verified storage, native origin permission and denial, and authenticated audit over Caddy. The longer Linux recovery test timed out waiting for a popup API response. |
+| AI | PARTIAL | 28 Gemini boundary tests, including unknown and passing check IDs and deterministic evidence. Live provider credentials were unavailable in the qualification environment. |
+| Security | PARTIAL | Repository checks, local auth/session/CSRF/redirect/fetch-limit fixtures and current dependency scans. Production Turnstile, ingress, abuse limits and image OS advisories need separate verification. |
+| Accessibility and performance | PARTIAL | Inspected 1440px and 390px renders, keyboard interaction, no landing axe A/AA violations in two Chromium profiles, response timing, bundle size and parser benchmark. Manual assistive technology, real phones and sustained load stay open. |
+| Containers and local HTTPS routing | PASS | API, Caddy and dashboard images built. Six disposable Caddy browser integrations passed after a transient npm registry connection reset. |
+| Public readiness | PARTIAL | Local release candidate. Live infrastructure, production provider configuration and operational sign-off remain open. |
+
+## Product decisions
+
+SEO Sensei serves the developer who has one URL and needs to know what to fix and whether the change worked. Screaming Frog provides wide crawling and extraction. Ahrefs and Semrush aggregate issues across large site audits. Search Console can report Google's actual inspection and index data for authorized properties. PageSpeed Insights combines field and lab evidence, while Lighthouse runs a lab audit. Those inputs would require additional crawling, accounts, real test infrastructure or all three. The existing one-page fetch, evidence schema and prioritized report made a recheck workflow the strongest incremental addition. [Screaming Frog](https://www.screamingfrog.co.uk/seo-spider/) · [Ahrefs Site Audit](https://ahrefs.com/site-audit) · [Semrush Site Audit](https://www.semrush.com/siteaudit/) · [Search Console URL Inspection](https://support.google.com/webmasters/answer/9012289) · [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/about) · [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview)
+
+The landing page borrows the idea of making a system's layers visible from Zajno's OPTIKKA concept. The audit form leads the page, and adjacent controls reveal what the engine checks. The isolated Northstar example supplies a complete fictional result with provenance. The visual review shortened the desktop title wrap, removed the duplicate entry action, repaired the mobile skip-link presentation and kept the report schematic honest about the header and footer. [Design brief](../DESIGN.md) · [Zajno reference](https://dribbble.com/shots/26057663-Landing-Page-for-an-AI-Powered-Design-System)
+
+## Feature inventory
+
+| Feature | Disposition and data | Verification |
+| --- | --- | --- |
+| Audit intake and inspection layers | Improved. HTTPS guest session, URL form and interactive descriptions of checks. Fictional example remains a deliberate choice. | Desktop and mobile Chromium, keyboard selection, error recovery and real guest audit. |
+| Fix list and Page X-ray | Preserved and clarified. FastAPI findings supply priority, evidence and suggested actions. X-ray draws supported source signals without loading audited page markup into the browser. | Fixture navigation and live evidence from Example Domain and W3C. |
+| On-page and previews | Preserved. Returned metadata, headings and social attributes. Approximate text samples. | Playwright browser coverage across narrow and wide layouts. |
+| Verify fixes | New. The previous and latest successful guest reports stay in the current tab. Matches stable check IDs when requested URL, final URL and scoring version permit comparison. Changed findings expose the observed evidence from both runs. | A live recheck detected stable results. Controlled Playwright coverage verified the formerly failing check becoming a pass after a failed recheck. |
+| SEO checks | Improved. Actual H1–H6 source order supplies hierarchy transitions. Strict JSON-LD document decoding rejects invalid roots and constants and reports errors without discarding valid neighbors. | Engine tests plus 1.2 responses from public HTML on guest and operator routes. |
+| Gemini recommendations | Improved. Candidate fixes cite a known warning or failure; the server supplies the issue title and evidence. Generated explanation, priority and action stay advisory. | Controlled provider responses and failure-path tests. Native provider execution remains open. |
+| Streamlit and Chrome extension | Preserved authenticated clients. Streamlit uses a server bearer credential; the extension uses the selected API origin and a locally configured token. | Live Streamlit audit and installed Chromium permission, denial and authenticated audit path. Longer extension recovery sequence remains partial. |
+
+## Architecture and issue register
+
+React validates the guest or operator response before creating its in-memory report. FastAPI applies the appropriate origin, session or token authorization, request and resource bounds, then dispatches the single-page fetch through SafeFetcher. SafeFetcher checks destinations and redirects before returning HTML and response metadata. The pure engine constructs observations and scores. The findings resolver assigns impact, source categories and suggested fixes. Optional Gemini calls are a separate authenticated operation. Caddy serves the compiled React app and proxies the relevant namespaces. Streamlit and the Chrome extension use the authenticated API service. The project has no audit database or report migration.
+
+| Severity | Issue | Resolution |
+| --- | --- | --- |
+| High | Fresh Python dependency audit reported advisories in installed packages used by the API and dashboard. | Updated FastAPI, Uvicorn, Streamlit, python-dotenv and pytest. Clean 69-package environment passed `pip-audit`. Addressed Starlette's exception traceback reset by allowing the application exception object to carry normal Python traceback state. |
+| High | Frontend development toolchain reported critical, high and moderate advisories. | Updated the ESLint and TypeScript ESLint pins and the transitively resolved packages. Full and production npm audits reported zero. |
+| High | Generated recommendations could supply an arbitrary evidence string. | Validation ties each result to a measured warning or failure. The API derives evidence and issue labels from the matched check. |
+| Medium | Heading hierarchy was inferred from the presence of levels across the document. | Observe H1–H6 in source order, retain existing grouped response fields and version the changed scoring behavior. |
+| Medium | Scalar/nonstandard JSON-LD could pass the parseability check. | Compare strict object and array document roots. Isolate malformed blocks. |
+| Medium | Default transport logs could include a full URL. | Disable transport logging below warning. Normal request and fetch metadata remain available through bounded structured application logs. |
+| Medium | Fixed mobile navigation obstructed a specialist report action. | Reserve layout clearance for the fixed navigation. Browser reflow and bottom clearance pass across tested widths. |
+| Medium | Dead keyword input and future module entries created false affordances. | Removed them. The retained controls navigate to supported routes or invoke real operations. |
+| Medium | Header and footer explanations inferred absence from missing inspection data. | Report that those areas are outside the checks. |
+| Open | Robots agent scope, alternate canonical signals, encoding and HTML parser fidelity. | Existing checks remain source-level heuristics. Scoped robots directives and duplicate/HTTP canonicals need dedicated representation before those signals can support more precise diagnoses. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
+| Open | SSRF and resource behavior in hosted infrastructure. | Existing per-hop validation, private-address rejection, DNS pinning and budgets are covered by local fixtures. Deployment-specific egress, proxies and load require a staged environment. |
+
+## Verification
+
+| Command or check | Result |
+| --- | --- |
+| `uv pip install --python <fresh-python> -r requirements-dev.txt` and `uv pip check` | 69 packages installed, compatible. Python 3.11.7 on Windows. |
+| `python -m pytest -q` | 448 passed and 1 POSIX mode-check skip on both Python 3.11.7 and 3.12.10. Two upstream deprecation warnings from AnyIO and Starlette testing. |
+| `python -m ruff check backend tests tools`, `python -m ruff format --check backend/app tests tools`, `python -m mypy backend/app`, `python tools/security_checks.py` | Passed. |
+| `uvx --python 3.11 pip-audit --path <fresh-env>/Lib/site-packages --progress-spinner off` | No known vulnerabilities found. |
+| `npm ci`, `npm run lint`, `npm run build`, `npm test` | Clean install, lint and typecheck/build passed. 90 Vitest tests and both fixture equality checks passed. |
+| `npm run test:e2e -- --workers=3` | 24 Playwright tests passed. Includes reflow, long findings, keyboard and evidence navigation, controlled guest and operator behavior, example provenance, recheck and failure handling. |
+| `npm audit`, `npm audit --omit=dev` | Zero reported vulnerabilities. |
+| `node --check` on three extension scripts, manifest JSON validation, extension Playwright options test | Static checks passed. Two Windows Chromium tests passed. The disposable Linux run passed 4 of 5. The authenticated recovery sequence timed out on a reopened popup. Experiments with popup activation and loopback name resolution improved some runs without a consistent full pass. The existing extension test was preserved. The Linux test image used Node 26 with an engine warning; the product build and routine tests used Node 24. [Linux test excerpt](../web/review/product-qualification/extension-linux-checks.txt) |
+| `pwsh -NoProfile -File tests/integration/run_phase2d_local.ps1` | 6 passed on Docker Desktop. The API and Caddy reported healthy. HTTPS probes covered configured CORS, foreign-origin rejection and legacy authorization. The disposable project was removed. |
+| `docker compose --env-file .env.example -f compose.yaml config --quiet` with `ENV_FILE=.env.example` | Production and development overlay interpolation passed. `caddy validate` passed with disposable production-shaped host settings. |
+
+The live browser run served the built frontend at `/index.html` alongside the real FastAPI routes on a disposable loopback HTTPS listener. Chromium was scoped to that server certificate's public key; the machine trust store was unchanged. Guest Turnstile test mode applied only to this listener. Example Domain returned 23 checks with eight actionable findings and score 70. The recheck returned the same actionable states. W3C returned 23 checks with three actionable findings and score 91. A missing page returned the safe unavailable result, and the operator audit returned HTTP 200. See [runtime measurements](../web/review/product-qualification/runtime.json) and [dashboard runtime](../web/review/product-qualification/dashboard-runtime.json).
+
+Browser submit-to-summary took 75–184 ms across those three successful sampled guest runs. Fetch durations were about 14–78 ms. The 416-character parser fixture had a 1.067 ms median, 1.612 ms p95 and 93,785 bytes of peak traced Python allocation in the local microbenchmark. The Vite production build produced 125.78 kB gzip JavaScript and 11.89 kB gzip CSS. These are local observations from a small run. [Parser measurements](../web/review/product-qualification/analyzer-timing.json)
+
+## Visual evidence
+
+- [Desktop landing, 1440px](../web/review/product-qualification/landing-desktop.png)
+- [Mobile landing, 390px](../web/review/product-qualification/landing-mobile.png)
+- [Desktop audit summary](../web/review/product-qualification/summary-desktop.png) and [expanded evidence](../web/review/product-qualification/evidence-desktop.png)
+- [Recheck comparison](../web/review/product-qualification/comparison-desktop.png)
+- [Mobile report](../web/review/product-qualification/summary-mobile.png) and [mobile X-ray](../web/review/product-qualification/xray-mobile.png)
+- [Unavailable page](../web/review/product-qualification/missing-page-desktop.png) and [extension options](../web/review/product-qualification/extension-options-configured.png)
+- [Extension permission prompt](../web/review/product-qualification/extension-popup-origin-permission-prompt.png) and [API-backed extension audit](../web/review/product-qualification/extension-popup-permission-analysis.png)
+- [Recorded desktop flow](../web/review/product-qualification/audit-walkthrough.webm)
+
+## Operation and assessment
+
+Use the [README](../README.md) for the local workbench and report steps, the [HTTPS integration workflow](development.md#authenticated-https-integration-test) for a disposable stack, and the [deployment guide](deployment.md) for a managed host. Configure optional AI using a supported model ID and server-side key described in [AI integration](ai-integration.md). The [extension guide](extension.md) covers unpacked installation and configured API access.
+
+The candidate is more useful because the audit now leads to a repeatable verification step. Trust improves where source ordering, strict document parsing and measured evidence replace inferences. The interface shows its inspection model before submission and preserves the established evidence workflow. Maintainability benefits from retaining the single fetcher, existing report contracts and compatible client surfaces. A public release still requires production credential, configuration and infrastructure verification. Manual assistive technology, long-running load, site-wide analysis and real field performance measurements are outside the verified result.

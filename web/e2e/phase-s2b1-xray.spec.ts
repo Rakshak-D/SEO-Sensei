@@ -157,8 +157,8 @@ test("opens the fictional Northstar report X-ray and preserves its provenance", 
   expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(8);
   await expect(page.getByText("A simplified view of the HTML we could assess. Not the page's actual layout.")).toBeVisible();
   await expect(page.getByText("Plan a home solar installation")).toBeVisible();
-  await expect(page.getByText("Not assessed. No header or navigation content was returned.")).toBeVisible();
-  await expect(page.getByText("Not assessed. No footer content was returned.")).toBeVisible();
+  await expect(page.getByText("Header and navigation are outside these checks.")).toBeVisible();
+  await expect(page.getByText("Footer content is outside these checks.")).toBeVisible();
   await expect(page).not.toHaveURL(/northstar\.example/);
   await expect(page.getByRole("link", { name: "Page X-ray" })).toHaveAttribute("aria-current", "page");
   await page.evaluate(() => document.fonts.ready);
@@ -172,7 +172,8 @@ test("opens the fictional Northstar report X-ray and preserves its provenance", 
   await page.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("dialog", { name: "Pages" });
   await expect(sheet.getByRole("link", { name: "Page X-ray" })).toHaveAttribute("aria-current", "page");
-  await expect(sheet.locator("li")).toHaveCount(10);
+  await expect(sheet.getByRole("link")).toHaveText(["Summary", "Fix list", "Page X-ray", "On-page", "Previews"]);
+  await expect(sheet.locator("button[disabled]")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "More" })).toBeFocused();
   expect(externalOrigins).toEqual([]);

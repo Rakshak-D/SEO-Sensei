@@ -26,9 +26,7 @@ The projection removes provider-incompatible Pydantic keywords such as
 `additionalProperties`, string length constraints, defaults, and unnecessary
 references while preserving object structure, required fields, arrays, and
 enums. The application models remain authoritative for final validation.
-When the SDK returns `response.parsed`, the complete parsed value is validated
-again with the application model. Otherwise the complete response text is
-validated as JSON by Pydantic. No substring, regular-expression, or Markdown
+The service validates the complete response text as JSON with Pydantic. When text is absent, it accepts a parsed value only if it is already an instance of the expected application model, then validates it again. No substring, regular-expression, or Markdown
 fence extraction is used. It rejects malformed JSON, extra or missing fields,
 invalid priorities, invalid types, and oversized provider output.
 Recommendation lists are capped by `MAX_AI_RECOMMENDATION_COUNT`; each
@@ -36,6 +34,8 @@ recommendation explanation and action is capped by
 `MAX_AI_RECOMMENDATION_LENGTH`.
 
 Prompts are limited by `MAX_AI_INPUT_SIZE`; provider output is limited by `MAX_AI_OUTPUT_SIZE`. Article responses are additionally capped at 50,000 characters by the public response contract. The service does not send raw HTML, cookies, authorization data, request headers, server configuration, stack traces, or full crawler results.
+
+Each provider recommendation must cite a warning or failed check ID from the supplied context. The API fills the issue label and evidence from that deterministic check. The explanation and proposed action remain generated suggestions.
 
 Recommendation prompts receive a compact JSON summary: deterministic score/category points, failed and warning checks, bounded evidence, metadata, structural counts, and lexical summaries. Page-derived values are explicitly labeled untrusted data. The system instruction says that embedded instructions cannot change behavior, schema, tool use, or security policy.
 

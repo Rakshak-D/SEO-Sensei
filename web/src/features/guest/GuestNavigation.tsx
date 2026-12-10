@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { routeSearch, type AppRoute } from "../../app/route";
+import { routeSearch, type AppRoute, type ViewName } from "../../app/route";
 
 type Props = {
   route: AppRoute;
@@ -12,41 +12,25 @@ type Props = {
 };
 
 const sections = [
-  { title: "Overview", items: ["Summary", "Fix list", "Page X-ray"] },
-  { title: "Checks", items: ["Technical", "On-page", "Links and images", "Structured data", "Speed"] },
-  { title: "Share", items: ["Previews"] },
-  { title: "Other", items: ["History"] },
-];
+  { title: "Overview", items: [["Summary", "overview"], ["Fix list", "findings"], ["Page X-ray", "xray"]] },
+  { title: "Checks", items: [["On-page", "on-page"], ["Previews", "previews"]] },
+] as const;
 
-function routeFor(item: string, current: AppRoute): AppRoute | null {
-  if (item === "Summary") return { ...current, view: "overview", check: "" };
-  if (item === "Fix list") return { ...current, view: "findings", check: "" };
-  if (item === "Page X-ray") return { ...current, view: "xray", check: "" };
-  if (item === "On-page") return { ...current, view: "on-page", check: "" };
-  if (item === "Previews") return { ...current, view: "previews", check: "" };
-  return null;
-}
-
-function PageLink({ item, route, openCount, onNavigate }: {
+function PageLink({ item, view, route, openCount, onNavigate, onClose }: {
   item: string;
+  view: ViewName;
   route: AppRoute;
-  openCount: number;
+  openCount?: number;
   onNavigate: Props["onNavigate"];
+  onClose?: () => void;
 }) {
-  const target = routeFor(item, route);
-  if (!target) return <span className="guest-nav-disabled" aria-disabled="true">{item}<small>Coming later</small></span>;
-  const active = item === "Summary"
-    ? route.view === "overview"
-    : item === "Fix list"
-      ? route.view === "findings" || route.view === "detail"
-      : item === "Page X-ray" ? route.view === "xray"
-        : item === "On-page" ? route.view === "on-page"
-          : item === "Previews" && route.view === "previews";
+  const target = { ...route, view, check: "" };
+  const active = view === route.view || (view === "findings" && route.view === "detail");
   return (
     <a className="guest-nav-link" href={routeSearch(target)} aria-current={active ? "page" : undefined}
-      onClick={(event) => { event.preventDefault(); onNavigate(target, { focus: item === "Page X-ray" ? "xray" : "heading" }); }}>
+      onClick={(event) => { event.preventDefault(); onNavigate(target, { focus: view === "xray" ? "xray" : "heading" }); onClose?.(); }}>
       <span>{item}</span>
-      {(item === "Summary" || item === "Fix list") && <span className="guest-nav-count" aria-label={`${openCount} open problems`}>{openCount}</span>}
+      {openCount !== undefined && (view === "overview" || view === "findings") && <span className="guest-nav-count" aria-label={`${openCount} open problems`}>{openCount}</span>}
     </a>
   );
 }
@@ -105,10 +89,10 @@ export function GuestNavigation({ route, openCount, hasReport, children, onNavig
           <span>SEO</span>{" "}<strong>Sensei</strong>
         </a>
         <div className="guest-top-actions">
-          <button type="button" className="guest-secondary-button guest-new-audit" onClick={onNewAudit} aria-label="New audit">
+          {route.view !== "entry" && <button type="button" className="guest-secondary-button guest-new-audit" onClick={onNewAudit} aria-label="New audit">
             <svg aria-hidden="true" viewBox="0 0 20 20" focusable="false"><path d="M10 4v12M4 10h12" /></svg>
             <span className="guest-new-audit-label">New audit</span>
-          </button>
+          </button>}
           <button type="button" className="guest-text-button guest-operator-link" onClick={onOperator}>Operator sign in</button>
         </div>
       </header>
@@ -120,7 +104,7 @@ export function GuestNavigation({ route, openCount, hasReport, children, onNavig
             {sections.map((section) => (
               <section key={section.title} className="guest-sidebar-section" aria-labelledby={`guest-nav-${section.title.toLowerCase()}`}>
                 <h2 id={`guest-nav-${section.title.toLowerCase()}`}>{section.title}</h2>
-                <ul>{section.items.map((item) => <li key={item}><PageLink item={item} route={route} openCount={openCount} onNavigate={onNavigate} /></li>)}</ul>
+                <ul>{section.items.map(([item, view]) => <li key={item}><PageLink item={item} view={view} route={route} openCount={openCount} onNavigate={onNavigate} /></li>)}</ul>
               </section>
             ))}
           </aside>
@@ -156,16 +140,9 @@ export function GuestNavigation({ route, openCount, hasReport, children, onNavig
             {sections.map((section) => (
               <section key={section.title} aria-labelledby={`guest-more-${section.title.toLowerCase()}`}>
                 <h3 id={`guest-more-${section.title.toLowerCase()}`}>{section.title}</h3>
-                <ul>{section.items.map((item) => {
-                  const target = routeFor(item, route);
-                  if (!target) return <li key={item}><button type="button" className="guest-more-disabled" disabled aria-disabled="true">{item}<span>Coming later</span></button></li>;
-                  const active = item === "Summary" ? route.view === "overview"
-                    : item === "Fix list" ? route.view === "findings" || route.view === "detail"
-                      : item === "Page X-ray" ? route.view === "xray"
-                        : item === "On-page" ? route.view === "on-page"
-                          : item === "Previews" && route.view === "previews";
-                  return <li key={item}><a href={routeSearch(target)} aria-current={active ? "page" : undefined} onClick={(event) => { event.preventDefault(); onNavigate(target, { focus: item === "Page X-ray" ? "xray" : "heading" }); closeMore(false); }}>{item}</a></li>;
-                })}</ul>
+                <ul>{section.items.map(([item, view]) => (
+                  <li key={item}><PageLink item={item} view={view} route={route} onNavigate={onNavigate} onClose={() => closeMore(false)} /></li>
+                ))}</ul>
               </section>
             ))}
             <button type="button" className="guest-more-operator" onClick={() => { closeMore(false); onOperator(); }}>Operator sign in</button>

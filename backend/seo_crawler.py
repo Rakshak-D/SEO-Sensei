@@ -66,5 +66,6 @@ async def get_full_seo_analysis_for_url(
         fetch_metadata,
         robots_headers=fetch_result.robots_headers,
         link_headers=fetch_result.link_headers,
+        document_encoding=fetch_result.document_encoding,
     )
     return {"status": "success", **analysis.model_dump(mode="json")}

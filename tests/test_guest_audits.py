@@ -513,7 +513,7 @@ def test_guest_analysis_returns_validated_deterministic_v11_result_without_beare
 
     assert response.status_code == 200
     analysis = SEOAnalysis.model_validate(response.json())
-    assert analysis.deterministic_score.version == "1.4"
+    assert analysis.deterministic_score.version == "1.5"
     assert len(analysis.checks) == 23
     assert fetcher.calls == [SAMPLE_URL]
     if "authorization" in response.request.headers:

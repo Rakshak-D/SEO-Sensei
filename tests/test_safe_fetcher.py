@@ -14,6 +14,7 @@ from backend.app.security.errors import FetchErrorCode
 from backend.app.security.fetcher import SafeFetcher
 from backend.app.security.fetcher import FetchResult
 from backend.app.security.url_policy import classify_ip, resolve_safe_addresses, validate_url
+from backend.seo_crawler import get_full_seo_analysis_for_url
 import backend.app.security.fetcher as fetcher_module
 import backend.app.security.url_policy as policy_module
 
@@ -157,6 +158,8 @@ async def _fetch_from_local(
     handler: Callable[[str], Awaitable[tuple[int, dict[str, str] | httpx.Headers, bytes]]],
     fetch_settings: Settings | None = None,
     url_path: str = "/",
+    *,
+    analyze: bool = False,
 ):
     server = await _serve(handler)
     port = server.sockets[0].getsockname()[1]
@@ -168,7 +171,10 @@ async def _fetch_from_local(
     fetcher_module.resolve_safe_addresses = local_resolver
     fetcher = SafeFetcher(fetch_settings or settings())
     try:
-        return await fetcher.fetch_url(f"http://example.test:{port}{url_path}")
+        url = f"http://example.test:{port}{url_path}"
+        if analyze:
+            return await get_full_seo_analysis_for_url(url, fetcher=fetcher)
+        return await fetcher.fetch_url(url)
     finally:
         await fetcher.aclose()
         fetcher_module.resolve_safe_addresses = original_resolver
@@ -207,6 +213,71 @@ def test_bounded_html_is_accepted() -> None:
     assert result.succeeded is True
     assert result.body.startswith("<html>")
     assert result.bytes_read == len(result.body.encode())
+
+
+@pytest.mark.parametrize(
+    ("content_type", "prefix", "wire_encoding", "expected_encoding", "source"),
+    [
+        ("text/html", '<meta charset="windows-1252">', "cp1252", "windows-1252", "HTML meta"),
+        (
+            "text/html",
+            '<!-- <meta charset="utf-8"> --><meta content="text/html; charset=latin1" http-equiv="Content-Type">',
+            "cp1252",
+            "windows-1252",
+            "HTML meta",
+        ),
+        ('text/html; charset="iso-8859-1"', '<meta charset="utf-8">', "cp1252", "windows-1252", "HTTP"),
+        ("text/html; charset=windows-1252", '<meta charset="windows-1252">', "utf-8-sig", "utf-8", "byte-order mark"),
+        ("text/html", "", "utf-16", "utf-16le", "byte-order mark"),
+        (
+            "application/xhtml+xml",
+            '<?xml version="1.0" encoding="windows-1252"?>',
+            "cp1252",
+            "windows-1252",
+            "XML declaration",
+        ),
+        (
+            "text/html; charset=unknown",
+            '<meta charset="invalid"><meta charset="utf-8">',
+            "utf-8",
+            "utf-8",
+            "HTML meta",
+        ),
+        ("text/html; charset=unicode_escape", '<meta charset="invalid">', "utf-8", None, "UTF-8 fallback"),
+        ("text/html", "<!--" + (" " * 1020) + '--><meta charset="invalid">', "utf-8", None, "UTF-8 fallback"),
+    ],
+)
+def test_live_analysis_decodes_and_reports_document_encoding(
+    content_type: str, prefix: str, wire_encoding: str, expected_encoding: str | None, source: str
+) -> None:
+    body = f'{prefix}<title>Café €</title><meta name="description" content="Énergie à 12 €">'.encode(wire_encoding)
+
+    async def handler(path: str):
+        return 200, {"Content-Type": content_type}, body
+
+    report = run(_fetch_from_local(handler, settings(MAX_CRAWL_RESPONSE_SIZE_BYTES=4096), analyze=True))
+    assert report["status"] == "success"
+    assert report["fetch"]["bytes_read"] == len(body)
+    assert report["metadata"]["title"] == "Café €"
+    assert report["metadata"]["description"] == "Énergie à 12 €"
+    assert report["metadata"]["charset"] == expected_encoding
+    check = next(check for check in report["checks"] if check["id"] == "charset")
+    assert check["status"] == ("pass" if expected_encoding else "warning")
+    assert source in check["evidence"]["observed"]
+
+
+def test_live_analysis_marks_replaced_document_bytes_for_review() -> None:
+    async def handler(path: str):
+        return 200, {"Content-Type": "text/html; charset=utf-8"}, b"<title>caf\xe9</title>"
+
+    report = run(_fetch_from_local(handler, analyze=True))
+    assert report["status"] == "success"
+    assert report["metadata"]["title"] == "caf\ufffd"
+    assert report["metadata"]["charset"] == "utf-8"
+    check = next(check for check in report["checks"] if check["id"] == "charset")
+    assert check["status"] == "warning"
+    assert check["points"] == 0
+    assert "Invalid byte sequences were replaced" in check["evidence"]["observed"]
 
 
 @pytest.mark.parametrize(

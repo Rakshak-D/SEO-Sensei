@@ -225,7 +225,7 @@ export const liveSeoAnalysisSchema = seoAnalysisSchema.extend({
   });
 
   const summary = analysis.findings_summary;
-  if (["1.1", "1.2", "1.3", "1.4"].includes(analysis.deterministic_score.version)) {
+  if (["1.1", "1.2", "1.3", "1.4", "1.5"].includes(analysis.deterministic_score.version)) {
     if (!summary) {
       context.addIssue({ code: "custom", message: "The resolved analysis is missing its resolved findings summary.", path: ["findings_summary"] });
       return;

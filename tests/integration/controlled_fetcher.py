@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit
 
+from backend.app.document_encoding import decode_document
 from backend.app.security.errors import FetchErrorCode
 from backend.app.security.fetcher import FetchResult
 
@@ -59,12 +60,24 @@ class ControlledSafeFetcher:
             else NOINDEX_DOCUMENT
         )
         link_headers: tuple[str, ...] = ()
+        document_encoding = None
+        length = len(body.encode("utf-8"))
         if parsed.path == "/pages/canonical-conflict":
-            body = WARNING_DOCUMENT.replace(
-                "</head>", '<link rel="canonical" href="https://phase2d.test/pages/canonical-conflict"></head>'
+            legacy_html = (
+                WARNING_DOCUMENT.replace('lang="en"', 'lang="fr"')
+                .replace('charset="utf-8"', 'charset="windows-1252"')
+                .replace("Solar notes", "Énergie solaire – 12 €")
+                .replace(
+                    "</head>", '<link rel="canonical" href="https://phase2d.test/pages/canonical-conflict"></head>'
+                )
+            ).encode("cp1252")
+            body, document_encoding = decode_document(
+                legacy_html,
+                "text/html",
+                xhtml=False,
             )
             link_headers = ('<https://phase2d.test/pages/preferred>; rel="canonical"',)
-        length = len(body.encode("utf-8"))
+            length = len(legacy_html)
         return FetchResult(
             requested_url=url,
             final_url=url,
@@ -75,6 +88,7 @@ class ControlledSafeFetcher:
             elapsed_time=0.125,
             body=body,
             link_headers=link_headers,
+            document_encoding=document_encoding,
         )
 
     async def aclose(self) -> None:

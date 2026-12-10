@@ -162,7 +162,7 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
     };
   };
   requestContract(normalRequest, warningUrl);
-  expect(normal.deterministic_score.version).toBe("1.4");
+  expect(normal.deterministic_score.version).toBe("1.5");
   expect(normal.checks).toHaveLength(23);
   expect(normal.findings_summary.actionable_count).toBeGreaterThanOrEqual(2);
   await page.unroute("**/api/guest/v1/analyse-url");
@@ -305,7 +305,7 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
       prioritized_check_ids: string[];
     };
   };
-  expect(noindex.deterministic_score.version).toBe("1.4");
+  expect(noindex.deterministic_score.version).toBe("1.5");
   expect(noindex.findings_summary.verdict.toLowerCase()).toContain(
     "not to index",
   );
@@ -610,14 +610,21 @@ test("renders On-page and Previews from two controlled HTTPS analyses", async ({
     checks: unknown[];
     findings_summary: { actionable_count: number };
   };
-  expect(warningAnalysis.deterministic_score.version).toBe("1.4");
+  expect(warningAnalysis.deterministic_score.version).toBe("1.5");
   expect(warningAnalysis.checks).toHaveLength(23);
   expect(warningAnalysis.findings_summary.actionable_count).toBeGreaterThan(0);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
   expect(warning.analysis.metadata).toMatchObject({
     canonical_relationship: "conflicting",
     canonical_resolved: null,
+    charset: "windows-1252",
+    title: "Énergie solaire – 12 €",
   });
+  expect(warningAnalysis.checks).toContainEqual(expect.objectContaining({
+    id: "charset",
+    status: "pass",
+    evidence: expect.objectContaining({ observed: "Decoded as windows-1252 from the HTML meta declaration." }),
+  }));
   await page.getByRole("link", { name: "Page X-ray" }).click();
   await page.locator(".guest-xray-head > summary").click();
   const canonicalRegion = page.locator('[data-xray-region="head-canonical"]');
@@ -634,7 +641,16 @@ test("renders On-page and Previews from two controlled HTTPS analyses", async ({
 
   await page.getByRole("link", { name: "On-page" }).click();
   await expect(page.getByRole("heading", { name: "On-page content" })).toBeVisible();
-  await expect(page.getByText("Solar notes")).toBeVisible();
+  const decodedTitle = page.getByText("Énergie solaire – 12 €");
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(decodedTitle).toBeInViewport();
+  await captureTo(page, canonicalEvidenceDirectory, "legacy-encoding-desktop.png");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(decodedTitle).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await captureTo(page, canonicalEvidenceDirectory, "legacy-encoding-mobile.png");
+  await page.setViewportSize({ width: 1440, height: 900 });
   const onPageRelatedFix = page.locator(".guest-onpage .guest-specialist-related button", { hasText: "See the fix" }).first();
   await expect(onPageRelatedFix).toBeVisible();
   const onPageCheckId = await onPageRelatedFix.locator("xpath=ancestor::*[@data-related-check][1]").getAttribute("data-related-check");
@@ -698,7 +714,7 @@ test("renders On-page and Previews from two controlled HTTPS analyses", async ({
     findings_summary: { actionable_count: number };
     social_metadata: { og_title: string | null; twitter_title: string | null };
   };
-  expect(richAnalysis.deterministic_score.version).toBe("1.4");
+  expect(richAnalysis.deterministic_score.version).toBe("1.5");
   expect(richAnalysis.checks).toHaveLength(23);
   expect(richAnalysis.findings_summary.actionable_count).toBe(0);
   expect(richAnalysis.social_metadata.og_title).toBeTruthy();

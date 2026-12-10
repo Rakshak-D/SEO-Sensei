@@ -1,5 +1,11 @@
 # SEO Sensei product qualification
 
+## Scoring 1.5 follow-up
+
+The production fetcher now selects and records the document encoding before the analyzer reads text. Supported sources include the byte-order mark, HTTP charset, early HTML meta and XML encoding signals. The report explains the selection and flags byte replacement. Undeclared responses retain a deterministic UTF-8 fallback. [Scoring rules](seo-scoring.md)
+
+Pytest passed 468 tests on Python 3.11 and 3.12, with one POSIX-only test skipped on Windows. Ruff, mypy, the repository security check, 90 web unit tests, web lint, type checking and the production build passed. All six local Docker/Caddy browser tests passed. The controlled Windows-1252 audit rendered the accented title, en dash and euro sign at 1440 and 390 px. The production fetcher also returned the Japanese title and Shift_JIS HTML declaration on Aozora Bunko and the UTF-8 HTTP charset on Example Domain. [Desktop report](../web/review/product-qualification/legacy-encoding-desktop.png) · [Mobile report](../web/review/product-qualification/legacy-encoding-mobile.png) · [HTTPS integration results](../web/review/product-qualification/encoding-caddy-checks.txt) · [Aozora Bunko page](https://www.aozora.gr.jp/cards/000148/files/789_14547.html)
+
 ## Scoring 1.4 follow-up
 
 Canonical evidence now includes eligible declarations from the HTML head and the final HTTP `Link` response fields. Conflicting targets create a high-priority finding with both sources visible in Page X-ray. Matching duplicates and declarations outside the supported context have their own review findings. A declared URL is an observation about the fetched source. [Scoring rules](seo-scoring.md)
@@ -68,7 +74,7 @@ React validates the guest or operator response before creating its in-memory rep
 | Medium | Fixed mobile navigation obstructed a specialist report action. | Reserve layout clearance for the fixed navigation. Browser reflow and bottom clearance pass across tested widths. |
 | Medium | Dead keyword input and future module entries created false affordances. | Removed them. The retained controls navigate to supported routes or invoke real operations. |
 | Medium | Header and footer explanations inferred absence from missing inspection data. | Report that those areas are outside the checks. |
-| Open | Encoding and HTML parser fidelity. | Source parsing has documented limits on malformed and client-rendered documents. Version 1.4 addresses conflicting, duplicate and HTTP canonical declarations. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
+| Open | HTML parser fidelity. | Source parsing has documented limits on malformed and client-rendered documents. Version 1.4 adds HTML and HTTP canonical evidence. Version 1.5 adds bounded encoding selection and byte-replacement evidence. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
 | Open | SSRF and resource behavior in hosted infrastructure. | Existing per-hop validation, private-address rejection, DNS pinning and budgets are covered by local fixtures. Deployment-specific egress, proxies and load require a staged environment. |
 
 ## Verification

@@ -14,6 +14,7 @@ from collections.abc import Iterator
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
+from ..document_encoding import DocumentEncoding, supported_encoding
 from .canonical import inspect_canonicals
 from .findings import resolve_findings
 from .models import (
@@ -104,7 +105,7 @@ class _SEOHTMLParser(HTMLParser):
             self._title_depth = len(self._stack)
         if tag == "meta":
             self.meta.append(attr_map)
-            if "charset" in attr_map:
+            if self.charset is None and "charset" in attr_map and supported_encoding(attr_map["charset"]):
                 self.charset = attr_map["charset"].strip()
             if attr_map.get("name", "").lower() == "viewport":
                 self.viewport = attr_map.get("content", "").strip()
@@ -392,6 +393,7 @@ def analyze_html(
     *,
     robots_headers: tuple[str, ...] = (),
     link_headers: tuple[str, ...] = (),
+    document_encoding: DocumentEncoding | None = None,
 ) -> SEOAnalysis:
     """Analyze bounded HTML without performing any network or AI operation."""
 
@@ -403,6 +405,9 @@ def analyze_html(
     description = _meta_value(parser.meta, "description") or ""
     canonical = inspect_canonicals(parser.canonical_links, link_headers, final_url, parser.canonical_base)
     canonical_relationship = canonical.relationship
+    charset = parser.charset
+    if document_encoding is not None:
+        charset = document_encoding.name if document_encoding.source is not None else None
     headers = robots_headers or ((fetch.x_robots_tag,) if fetch.x_robots_tag else ())
     robots, robots_evidence, scoped_block = _robots_directives(parser, headers)
     visible_text = _text(parser.visible_parts)
@@ -463,7 +468,7 @@ def analyze_html(
         robots_directives=robots,
         language=parser.html_lang,
         viewport=parser.viewport,
-        charset=parser.charset,
+        charset=charset,
         mixed_content_reference_count=len(MIXED_CONTENT_RE.findall(html)) if final_parts.scheme == "https" else 0,
     )
     images = ImageStatistics(
@@ -861,7 +866,8 @@ def analyze_html(
 
     lang_status = CheckStatus.PASS if parser.html_lang else CheckStatus.WARNING
     viewport_status = CheckStatus.PASS if parser.viewport else CheckStatus.WARNING
-    charset_status = CheckStatus.PASS if parser.charset else CheckStatus.WARNING
+    usable_charset = bool(charset and not (document_encoding and document_encoding.replaced_invalid_bytes))
+    charset_status = CheckStatus.PASS if usable_charset else CheckStatus.WARNING
     checks.extend(
         [
             _check(
@@ -889,9 +895,9 @@ def analyze_html(
                 SEOCategory.HTML_SIGNALS,
                 "Character encoding is declared",
                 charset_status,
-                1 if parser.charset else 0,
+                1 if usable_charset else 0,
                 1,
-                f"Charset: {parser.charset or 'missing'}.",
+                document_encoding.evidence if document_encoding else f"Charset: {charset or 'missing'}.",
                 "Declare the document character encoding explicitly.",
             ),
         ]

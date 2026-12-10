@@ -1,6 +1,6 @@
 # Deterministic SEO scoring
 
-SEO Sensei uses deterministic scoring model version `1.4`. The score is a bounded engineering heuristic for the checks and fetch signals listed below. It is not a search-ranking prediction and does not establish current index status, traffic, user experience, or rich-result eligibility.
+SEO Sensei uses deterministic scoring model version `1.5`. The score is a bounded engineering heuristic for the checks and fetch signals listed below. It is not a search-ranking prediction and does not establish current index status, traffic, user experience, or rich-result eligibility.
 
 ## Categories and weights
 
@@ -23,6 +23,12 @@ The eight weights still sum to 100. The score calculation is unchanged from vers
 4. Sum the rounded category contributions, round to the nearest integer, and clamp the result to `0..100`.
 
 Formally, for category `c`, `category_c = round2(weight_c * (sum(points_c) / sum(max_points_c)))`; an empty denominator uses ratio `1`. `overall = clamp(round(sum(category_c)), 0, 100)`, using Python's built-in `round` behavior (ties to even). Checks, weights, and thresholds are deterministic and use no current time, randomness, Gemini output, or network access in the scoring calculation.
+
+## Version 1.5 observations
+
+- Decode the bounded response before analyzing metadata, headings or content. Selection checks for a Unicode byte-order mark, a supported HTTP charset, an early HTML meta declaration or an XML encoding signal. The HTML meta prescan reads up to 1,024 bytes and uses the web encoding labels, including the Windows-1252 interpretation of Latin-1.
+- The encoding check earns 1/1 for an explicit supported encoding that decodes without byte replacement. Without a supported declaration, the analysis uses UTF-8 and the check earns 0/1. Invalid byte sequences trigger a review warning and the evidence identifies the loss. The `metadata.charset` field reports the selected explicit encoding when available.
+- The fetcher uses a bounded source prescan with a deterministic UTF-8 fallback. Browser locale heuristics, late encoding changes, and full browser or XML parsing are outside this check. [HTML encoding detection](https://html.spec.whatwg.org/multipage/parsing.html#determining-the-character-encoding) · [Encoding labels](https://encoding.spec.whatwg.org/#names-and-labels)
 
 ## Version 1.4 observations
 

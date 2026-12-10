@@ -16,6 +16,7 @@ import httpx
 from httpx._transports.default import AsyncResponseStream, map_httpcore_exceptions
 
 from ..config import Settings
+from ..document_encoding import DocumentEncoding, decode_document
 from ..metrics import Metrics
 from .errors import FetchError, FetchErrorCode
 from .url_policy import resolve_safe_addresses, validate_url
@@ -42,6 +43,7 @@ class FetchResult:
     error: FetchErrorCode | None = None
     robots_headers: tuple[str, ...] = ()
     link_headers: tuple[str, ...] = ()
+    document_encoding: DocumentEncoding | None = None
 
     @property
     def succeeded(self) -> bool:
@@ -357,20 +359,26 @@ class SafeFetcher:
                             content_type,
                             content_length,
                         )
-                    body, bytes_read = await self._read_bounded(response, remaining)
+                    raw_body = await self._read_bounded(response, remaining)
+                    body, encoding = decode_document(
+                        raw_body,
+                        response.headers["content-type"],
+                        xhtml=content_type == "application/xhtml+xml",
+                    )
                     return FetchResult(
                         requested_url=requested_url,
                         final_url=current.url,
                         status_code=response.status_code,
                         content_type=content_type,
                         content_length=content_length,
-                        bytes_read=bytes_read,
+                        bytes_read=len(raw_body),
                         redirect_count=redirect_count,
                         redirect_chain=tuple(redirects),
                         elapsed_time=time.perf_counter() - started,
                         x_robots_tag=response.headers.get("x-robots-tag"),
                         robots_headers=tuple(response.headers.get_list("x-robots-tag")),
                         link_headers=tuple(response.headers.get_list("link")),
+                        document_encoding=encoding,
                         body=body,
                     )
                 except FetchError as exc:
@@ -415,13 +423,13 @@ class SafeFetcher:
 
             return self._failure(requested_url, FetchErrorCode.UNEXPECTED_FETCH_ERROR, started, request_id=request_id)
 
-    async def _read_bounded(self, response: httpx.Response, timeout: float) -> tuple[str, int]:
+    async def _read_bounded(self, response: httpx.Response, timeout: float) -> bytes:
         try:
             return await asyncio.wait_for(self._read_bounded_inner(response), timeout=timeout)
         except asyncio.TimeoutError as exc:
             raise FetchError(FetchErrorCode.OVERALL_TIMEOUT, "The response exceeded the overall timeout.") from exc
 
-    async def _read_bounded_inner(self, response: httpx.Response) -> tuple[str, int]:
+    async def _read_bounded_inner(self, response: httpx.Response) -> bytes:
         chunks: list[bytes] = []
         bytes_read = 0
         async for chunk in response.aiter_bytes():
@@ -429,10 +437,7 @@ class SafeFetcher:
             if bytes_read > self.settings.max_crawl_response_size_bytes:
                 raise FetchError(FetchErrorCode.RESPONSE_TOO_LARGE, "The response exceeded the configured size limit.")
             chunks.append(chunk)
-        try:
-            return b"".join(chunks).decode(response.encoding or "utf-8", errors="replace"), bytes_read
-        except LookupError:
-            return b"".join(chunks).decode("utf-8", errors="replace"), bytes_read
+        return b"".join(chunks)
 
     def _failure(
         self,

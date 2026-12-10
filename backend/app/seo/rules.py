@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 
-SCORING_VERSION = "1.4"
+SCORING_VERSION = "1.5"
 
 CATEGORY_WEIGHTS: dict[str, float] = {
     "technical_indexability": 30.0,
@@ -592,8 +592,8 @@ CHECK_POLICIES: dict[str, FindingPolicy] = {
         (
             _action(
                 (_WARNING,),
-                "Declare the document encoding",
-                "No character encoding declaration was found in the fetched HTML. Confirm the file's actual encoding before adding a label.",
+                "Verify the document encoding",
+                "Check the observed decoding evidence. Make the file's actual encoding agree with its HTTP or HTML declaration.",
                 Impact.LOW,
                 Effort.QUICK,
                 AnatomyPart.TECHNICAL,

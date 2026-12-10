@@ -202,7 +202,7 @@ def test_valid_session_and_csrf_returns_deterministic_typed_result_without_ai(an
     parsed = SEOAnalysis.model_validate(first.json())
     assert parsed.requested_url == SAMPLE_URL
     assert parsed.metadata.title == "Solar installation guide"
-    assert parsed.deterministic_score.version == "1.4"
+    assert parsed.deterministic_score.version == "1.5"
     assert parsed.checks
     assert parsed.findings_summary is not None
     assert parsed.findings_summary.total_checks == len(parsed.checks) == 23
@@ -314,7 +314,7 @@ def test_health_readiness_and_legacy_bearer_contract_remain_available(analysis_h
         headers={"Authorization": f"Bearer {BEARER_TOKEN}"},
     )
     assert legacy.status_code == 200
-    assert legacy.json()["deterministic_score"]["version"] == "1.4"
+    assert legacy.json()["deterministic_score"]["version"] == "1.5"
     assert legacy.json()["findings_summary"]["total_checks"] == len(legacy.json()["checks"]) == 23
     assert fetcher.calls == [(SAMPLE_URL, None)]
 

@@ -18,6 +18,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from controlled_fetcher import ControlledSafeFetcher  # noqa: E402
+from load_origin import load_origin  # noqa: E402
 
 
 def install_test_account() -> None:
@@ -44,6 +45,12 @@ real_lifespan = app.router.lifespan_context
 @asynccontextmanager
 async def integration_lifespan(application: FastAPI) -> AsyncIterator[None]:
     async with real_lifespan(application):
+        if os.environ.get("PHASE2D_LOAD_ORIGIN") == "true":
+            if application.state.settings.environment != "test":
+                raise RuntimeError("The load origin requires the disposable test environment.")
+            async with load_origin():
+                yield
+            return
         production_fetcher = application.state.safe_fetcher
         application.state.safe_fetcher = ControlledSafeFetcher()
         try:

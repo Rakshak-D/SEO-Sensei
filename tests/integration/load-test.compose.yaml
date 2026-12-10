@@ -1,0 +1,7 @@
+# Test-only origin and operator budget. Guest admission limits stay at defaults.
+services:
+  api:
+    environment:
+      PHASE2D_LOAD_ORIGIN: "true"
+      ANALYSIS_RATE_LIMIT_PER_MINUTE: "3000"
+      ANALYSIS_RATE_LIMIT_PER_HOUR: "10000"

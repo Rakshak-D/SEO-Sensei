@@ -37,7 +37,7 @@ Baseline `fc588cdbfb0b751b607bc540b5ffe306bac26d8c`, the S2-C1 branch with the E
 | Chrome extension | PASS (local) | Installed unpacked in Chromium 158. Windows verified options and storage failure handling. Linux verified native permission grant and denial, authenticated audit and recovery over local HTTPS. |
 | AI | PARTIAL | 28 Gemini boundary tests, including unknown and passing check IDs and deterministic evidence. Live provider credentials were unavailable in the qualification environment. |
 | Security | PARTIAL | Repository checks, local auth/session/CSRF/redirect/fetch-limit fixtures and current dependency scans. Production Turnstile, ingress, abuse limits and image OS advisories need separate verification. |
-| Accessibility and performance | PARTIAL | Inspected 1440px and 390px renders, keyboard interaction, no landing axe A/AA violations in two Chromium profiles, response timing, bundle size and parser benchmark. Manual assistive technology, real phones and sustained load stay open. |
+| Accessibility and performance | PARTIAL | Inspected 1440px and 390px renders, keyboard interaction, automated landing checks, and sustained local API load. Manual assistive technology, real phones and hosted performance stay open. |
 | Containers and local HTTPS routing | PASS | API, Caddy and dashboard images built. Six disposable Caddy browser integrations passed after a transient npm registry connection reset. |
 | Public readiness | PARTIAL | Local release candidate. Live infrastructure, production provider configuration and operational sign-off remain open. |
 
@@ -75,6 +75,7 @@ React validates the guest or operator response before creating its in-memory rep
 | Medium | Dead keyword input and future module entries created false affordances. | Removed them. The retained controls navigate to supported routes or invoke real operations. |
 | Medium | Header and footer explanations inferred absence from missing inspection data. | Report that those areas are outside the checks. |
 | Open | HTML parser fidelity. | Source parsing has documented limits on malformed and client-rendered documents. Version 1.4 adds HTML and HTTP canonical evidence. Version 1.5 adds bounded encoding selection and byte-replacement evidence. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
+| Open | Fetch throughput plateaus under concurrent audits. | The shared SafeFetcher holds a request lock across DNS pinning, the fetch and redirects. In the local sustained run, moving from one to eight callers raised p95 audit latency from 69 to 539 ms while throughput stayed near 15 audits/s. Per-hop destination validation and cookie isolation are requirements for any concurrency change. |
 | Open | SSRF and resource behavior in hosted infrastructure. | Existing per-hop validation, private-address rejection, DNS pinning and budgets are covered by local fixtures. Deployment-specific egress, proxies and load require a staged environment. |
 
 ## Verification
@@ -96,6 +97,19 @@ The live browser run served the built frontend at `/index.html` alongside the re
 
 Browser submit-to-summary took 75–184 ms across those three successful sampled guest runs. Fetch durations were about 14–78 ms. The 416-character parser fixture had a 1.067 ms median, 1.612 ms p95 and 93,785 bytes of peak traced Python allocation in the local microbenchmark. The Vite production build produced 125.78 kB gzip JavaScript and 11.89 kB gzip CSS. These are local observations from a small run. [Parser measurements](../web/review/product-qualification/analyzer-timing.json)
 
+## Sustained local load
+
+The Windows Docker Desktop run completed 2,891 authenticated HTTPS audits over four windows totaling 195 seconds of submission time. Every response passed the report checks, and all 195 readiness probes succeeded. The production transport fetched fixed HTML from a 60 ms loopback origin using a test-only resolver. Four guest visitors submitted concurrently with default guest limits. Two received valid reports and two received 429 with a one-second `Retry-After`. A rejected visitor retried after that interval and received a valid report.
+
+| HTML size | Callers | Window | Valid audits/s | Audit p95 | Fetch p95 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,590 B | 1 | 15 s | 14.79 | 69.39 ms | 62.77 ms |
+| 5,590 B | 4 | 60 s | 15.35 | 264.61 ms | 258.62 ms |
+| 5,590 B | 8 | 90 s | 15.31 | 538.83 ms | 531.66 ms |
+| 281,597 B | 4 | 30 s | 11.84 | 349.82 ms | 323.28 ms |
+
+Fetch timing includes waiting for the shared request lock. The eight-caller run concentrated almost all of its added latency in that interval. The larger HTML fixture returned approximately 16.6 KB per report. Across 39 API container samples, Docker reported 64–76 MiB in use and a peak sampled CPU reading of 31%. The local Docker engine had 12 virtual CPUs and 7.58 GiB of memory. Remote origin TLS, hosted DNS, deployed ingress and external providers remain unverified. [Raw load results](../web/review/product-qualification/local-load.json) · [Reproduction command](development.md#local-sustained-load-check)
+
 ## Visual evidence
 
 - [Desktop landing, 1440px](../web/review/product-qualification/landing-desktop.png)
@@ -112,4 +126,4 @@ Browser submit-to-summary took 75–184 ms across those three successful sampled
 
 Use the [README](../README.md) for the local workbench and report steps, the [HTTPS integration workflow](development.md#authenticated-https-integration-test) for a disposable stack, and the [deployment guide](deployment.md) for a managed host. Configure optional AI using a supported model ID and server-side key described in [AI integration](ai-integration.md). The [extension guide](extension.md) covers unpacked installation and configured API access.
 
-The candidate is more useful because the audit now leads to a repeatable verification step. Trust improves where source ordering, strict document parsing and measured evidence replace inferences. The interface shows its inspection model before submission and preserves the established evidence workflow. Maintainability benefits from retaining the single fetcher, existing report contracts and compatible client surfaces. A public release still requires production credential, configuration and infrastructure verification. Manual assistive technology, long-running load, site-wide analysis and real field performance measurements are outside the verified result.
+The candidate is more useful because the audit now leads to a repeatable verification step. Trust improves where source ordering, strict document parsing and measured evidence replace inferences. The interface shows its inspection model before submission and preserves the established evidence workflow. Maintainability benefits from retaining the single fetcher, existing report contracts and compatible client surfaces. A public release still requires production credential, configuration and infrastructure verification. Manual assistive technology, hosted load, site-wide analysis and real field performance measurements are outside the verified result.

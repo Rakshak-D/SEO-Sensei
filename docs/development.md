@@ -157,6 +157,33 @@ afterward.
 
 Use `npm audit` and `npm audit --omit=dev` from `web/` to review the full and runtime dependency trees.
 
+## Local sustained load check
+
+Run from the repository root with Docker Desktop, PowerShell 7 and Node 24.
+Choose a new output path. The harness binds Caddy to loopback on port 8443
+and removes its disposable stack when finished.
+
+```powershell
+$report = Join-Path $env:TEMP ("seo-sensei-load-" + [guid]::NewGuid().ToString("N") + ".json")
+pwsh -NoProfile -File tests/integration/run_phase2d_local.ps1 -LoadReport $report
+```
+
+The preset uses one, four and eight concurrent authenticated audit callers.
+A fourth window sends larger HTML responses with four callers. Each caller
+starts its next audit after the previous response. The origin serves fixed HTML
+from a socket bound to the API container's loopback interface. A test-only
+resolver accepts that single origin and its fixture paths. The production
+fetch transport, byte limit, decoder, analyzer, API response models and Caddy
+ingress execute normally. The load overlay raises the authenticated request
+budget for measurement. Guest limits stay at their defaults.
+
+The report records successful throughput, response and fetch latency percentiles,
+HTML and report sizes, readiness samples, API container CPU and memory samples,
+and the admission and retry outcome for a four-visitor guest burst. Add
+`-LoadSmoke` for two short windows that exercise the same request path.
+The measurements describe this local fixture and runtime. Hosted DNS, remote
+origin TLS, production ingress and external providers require separate checks.
+
 ## Installed extension runtime check
 
 The authenticated integration job also loads the actual unpacked `frontend/`

@@ -1,9 +1,20 @@
+param(
+    [string] $LoadReport,
+    [switch] $LoadSmoke
+)
+
 $ErrorActionPreference = "Stop"
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $webRoot = Join-Path $repoRoot "web"
 $projectName = "seo-sensei-p2d-$PID"
 $composeArgs = @("compose", "--project-name", $projectName, "-f", "compose.integration.yaml", "-f", "tests/integration/guest-test.compose.yaml")
+if ($LoadSmoke -and -not $LoadReport) { throw "Set -LoadReport to run the load check." }
+if ($LoadReport) {
+    $LoadReport = [IO.Path]::GetFullPath($LoadReport)
+    if (Test-Path -LiteralPath $LoadReport) { throw "Choose a new load report path." }
+    $composeArgs += @("-f", "tests/integration/load-test.compose.yaml")
+}
 $tempRoot = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
 $taskTemp = Join-Path $tempRoot ".seo-sensei-phase2d-$PID"
 $caPem = Join-Path $taskTemp "caddy-root.pem"
@@ -31,7 +42,7 @@ function Test-PortAvailable([int] $Port) {
 }
 
 if (-not (Test-PortAvailable 8443)) { throw "Port 8443 is already in use; the isolated harness will not bind it." }
-if (-not (Test-Path (Join-Path $webRoot "node_modules"))) { throw "Install the web dependencies with npm ci before running this harness." }
+if (-not $LoadReport -and -not (Test-Path (Join-Path $webRoot "node_modules"))) { throw "Install the web dependencies with npm ci before running this harness." }
 New-Item -ItemType Directory -Path $taskTemp | Out-Null
 $resolvedTaskTemp = [IO.Path]::GetFullPath($taskTemp)
 if (-not $resolvedTaskTemp.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase)) {
@@ -95,12 +106,19 @@ try {
         throw "The API domain did not preserve the unauthenticated legacy bearer-route rejection."
     }
 
-    Push-Location $webRoot
-    try {
-        npm run test:e2e:integration
-        if ($LASTEXITCODE -ne 0) { throw "HTTPS browser integration tests failed with exit code $LASTEXITCODE." }
-    } finally {
-        Pop-Location
+    if ($LoadReport) {
+        $loadArgs = @("tests/integration/measure_phase2d_load.mjs", $caPem, $apiId, $LoadReport)
+        if ($LoadSmoke) { $loadArgs += "smoke" }
+        node @loadArgs
+        if ($LASTEXITCODE -ne 0) { throw "HTTPS load qualification failed with exit code $LASTEXITCODE." }
+    } else {
+        Push-Location $webRoot
+        try {
+            npm run test:e2e:integration
+            if ($LASTEXITCODE -ne 0) { throw "HTTPS browser integration tests failed with exit code $LASTEXITCODE." }
+        } finally {
+            Pop-Location
+        }
     }
 } finally {
     if ($stackStarted) {

@@ -176,7 +176,7 @@ async def _fetch_from_local(
         await server.wait_closed()
 
 
-def test_repeated_robots_headers_preserve_field_boundaries() -> None:
+def test_seo_response_headers_preserve_field_boundaries() -> None:
     async def handler(path: str):
         return (
             200,
@@ -185,6 +185,8 @@ def test_repeated_robots_headers_preserve_field_boundaries() -> None:
                     ("Content-Type", "text/html"),
                     ("X-Robots-Tag", "otherbot: noindex, nofollow"),
                     ("X-Robots-Tag", "none"),
+                    ("Link", '</alternate>; rel="alternate"'),
+                    ("Link", "</canonical>; rel=canonical"),
                 ]
             ),
             b"<html></html>",
@@ -193,6 +195,7 @@ def test_repeated_robots_headers_preserve_field_boundaries() -> None:
     result = run(_fetch_from_local(handler))
     assert result.succeeded
     assert result.robots_headers == ("otherbot: noindex, nofollow", "none")
+    assert result.link_headers == ('</alternate>; rel="alternate"', "</canonical>; rel=canonical")
 
 
 def test_bounded_html_is_accepted() -> None:

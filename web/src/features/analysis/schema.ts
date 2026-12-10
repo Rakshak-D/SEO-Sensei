@@ -90,7 +90,7 @@ const metadataSchema = z.object({
   description_length: z.number().int().nonnegative().optional(),
   canonical: z.string().max(2_048).nullable().optional(),
   canonical_resolved: z.string().max(2_048).nullable().optional(),
-  canonical_relationship: z.enum(["missing", "valid_same_host", "valid_other_host", "relative", "malformed"]).optional(),
+  canonical_relationship: z.enum(["missing", "valid_same_host", "valid_other_host", "relative", "malformed", "conflicting", "duplicate", "ignored"]).optional(),
   robots_directives: z.array(z.string().max(64)).max(30).optional(),
   language: z.string().max(32).nullable().optional(),
   viewport: z.string().max(500).nullable().optional(),
@@ -225,7 +225,7 @@ export const liveSeoAnalysisSchema = seoAnalysisSchema.extend({
   });
 
   const summary = analysis.findings_summary;
-  if (["1.1", "1.2", "1.3"].includes(analysis.deterministic_score.version)) {
+  if (["1.1", "1.2", "1.3", "1.4"].includes(analysis.deterministic_score.version)) {
     if (!summary) {
       context.addIssue({ code: "custom", message: "The resolved analysis is missing its resolved findings summary.", path: ["findings_summary"] });
       return;

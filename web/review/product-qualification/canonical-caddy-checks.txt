@@ -1,0 +1,7 @@
+  ok 1 e2e\phase-2d.integration.spec.ts:31:1 › authenticated HTTPS analysis, live reports, budget errors, session recovery, and screenshots (4.8s)
+  ok 2 e2e\phase-2d.integration.spec.ts:155:1 › Caddy serves SPA paths and isolates browser auth from the extension API domain (495ms)
+  ok 3 e2e\phase-s2a.integration.spec.ts:49:1 › renders the guest journey and maps controlled HTTPS analyses through the Page X-ray (7.2s)
+  ok 4 e2e\phase-s2a.integration.spec.ts:590:1 › renders On-page and Previews from two controlled HTTPS analyses (2.5s)
+  ok 5 e2e\phase-s2a.integration.spec.ts:724:1 › shows a zero-fix result and explicit in-memory recovery after reload (409ms)
+  ok 6 e2e\phase-s2a.integration.spec.ts:758:1 › cancellation is explicit and a late response cannot replace the current page (378ms)
+  6 passed (16.8s)

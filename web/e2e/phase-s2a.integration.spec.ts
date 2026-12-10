@@ -162,7 +162,7 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
     };
   };
   requestContract(normalRequest, warningUrl);
-  expect(normal.deterministic_score.version).toBe("1.3");
+  expect(normal.deterministic_score.version).toBe("1.4");
   expect(normal.checks).toHaveLength(23);
   expect(normal.findings_summary.actionable_count).toBeGreaterThanOrEqual(2);
   await page.unroute("**/api/guest/v1/analyse-url");
@@ -305,7 +305,7 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
       prioritized_check_ids: string[];
     };
   };
-  expect(noindex.deterministic_score.version).toBe("1.3");
+  expect(noindex.deterministic_score.version).toBe("1.4");
   expect(noindex.findings_summary.verdict.toLowerCase()).toContain(
     "not to index",
   );
@@ -602,17 +602,35 @@ test("renders On-page and Previews from two controlled HTTPS analyses", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  const warning = await submit(page, warningUrl);
-  requestContract(warning.request, warningUrl);
+  const canonicalConflictUrl = "https://phase2d.test/pages/canonical-conflict";
+  const warning = await submit(page, canonicalConflictUrl);
+  requestContract(warning.request, canonicalConflictUrl);
   const warningAnalysis = warning.analysis as {
     deterministic_score: { version: string };
     checks: unknown[];
     findings_summary: { actionable_count: number };
   };
-  expect(warningAnalysis.deterministic_score.version).toBe("1.3");
+  expect(warningAnalysis.deterministic_score.version).toBe("1.4");
   expect(warningAnalysis.checks).toHaveLength(23);
   expect(warningAnalysis.findings_summary.actionable_count).toBeGreaterThan(0);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+  expect(warning.analysis.metadata).toMatchObject({
+    canonical_relationship: "conflicting",
+    canonical_resolved: null,
+  });
+  await page.getByRole("link", { name: "Page X-ray" }).click();
+  await page.locator(".guest-xray-head > summary").click();
+  const canonicalRegion = page.locator('[data-xray-region="head-canonical"]');
+  await expect(canonicalRegion).toContainText("HTML: https://phase2d.test/pages/canonical-conflict");
+  await expect(canonicalRegion).toContainText("HTTP Link: https://phase2d.test/pages/preferred");
+  const canonicalEvidenceDirectory = resolve(process.cwd(), "review/product-qualification");
+  await canonicalRegion.scrollIntoViewIfNeeded();
+  await captureTo(page, canonicalEvidenceDirectory, "canonical-conflict-desktop.png");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await canonicalRegion.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await captureTo(page, canonicalEvidenceDirectory, "canonical-conflict-mobile.png");
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.getByRole("link", { name: "On-page" }).click();
   await expect(page.getByRole("heading", { name: "On-page content" })).toBeVisible();
@@ -680,7 +698,7 @@ test("renders On-page and Previews from two controlled HTTPS analyses", async ({
     findings_summary: { actionable_count: number };
     social_metadata: { og_title: string | null; twitter_title: string | null };
   };
-  expect(richAnalysis.deterministic_score.version).toBe("1.3");
+  expect(richAnalysis.deterministic_score.version).toBe("1.4");
   expect(richAnalysis.checks).toHaveLength(23);
   expect(richAnalysis.findings_summary.actionable_count).toBe(0);
   expect(richAnalysis.social_metadata.og_title).toBeTruthy();

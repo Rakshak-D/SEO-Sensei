@@ -58,6 +58,12 @@ class ControlledSafeFetcher:
             if parsed.path == "/pages/warnings"
             else NOINDEX_DOCUMENT
         )
+        link_headers: tuple[str, ...] = ()
+        if parsed.path == "/pages/canonical-conflict":
+            body = WARNING_DOCUMENT.replace(
+                "</head>", '<link rel="canonical" href="https://phase2d.test/pages/canonical-conflict"></head>'
+            )
+            link_headers = ('<https://phase2d.test/pages/preferred>; rel="canonical"',)
         length = len(body.encode("utf-8"))
         return FetchResult(
             requested_url=url,
@@ -68,6 +74,7 @@ class ControlledSafeFetcher:
             bytes_read=length,
             elapsed_time=0.125,
             body=body,
+            link_headers=link_headers,
         )
 
     async def aclose(self) -> None:

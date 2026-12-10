@@ -166,3 +166,59 @@ def test_unrecognized_directive_content_does_not_become_a_noindex() -> None:
     )
     assert check(result, "robots_directives").status == CheckStatus.PASS
     assert result.metadata.robots_directives == ["unavailable_after"]
+
+
+def test_canonical_conflict_reports_both_sources_even_after_repeated_html() -> None:
+    url = "https://example.com/"
+    html = "<head>" + '<link rel="canonical" href="/html-copy">' * 6 + "</head>"
+    result = analyze_html(html, url, fetch(), link_headers=('<https://example.com/header-copy>; rel="canonical"',))
+    finding = check(result, "canonical")
+    assert result.metadata.canonical_relationship == "conflicting"
+    assert result.metadata.canonical_resolved is None
+    assert finding.status == CheckStatus.FAIL
+    assert finding.finding_title == "Resolve conflicting canonical URLs"
+    assert "HTML: https://example.com/html-copy" in finding.evidence.observed
+    assert "HTTP Link: https://example.com/header-copy" in finding.evidence.observed
+
+
+def test_link_field_keeps_commas_inside_urls_and_quoted_parameters() -> None:
+    url = "https://example.com/"
+    field = '</icon>; rel=icon; title="small, square; rel=canonical", </a,b>; REL="CANONICAL"'
+    result = analyze_html("<html></html>", url, fetch(), link_headers=(field,))
+    assert result.metadata.canonical_relationship == "relative"
+    assert result.metadata.canonical_resolved == "https://example.com/a,b"
+    assert "HTTP Link: https://example.com/a,b" in check(result, "canonical").evidence.observed
+
+
+def test_matching_header_and_html_base_targets_are_duplicates() -> None:
+    html = '<head><base href="/help/"><link rel="canonical" href="index"></head>'
+    header = "<https://EXAMPLE.com:443/help/index>; rel=canonical"
+    result = analyze_html(html, "https://example.com/", fetch(), link_headers=(header,))
+    assert result.metadata.canonical_relationship == "duplicate"
+    assert result.metadata.canonical_resolved == "https://example.com/help/index"
+    assert check(result, "canonical").status == CheckStatus.WARNING
+
+
+def test_out_of_scope_canonicals_do_not_override_a_header_declaration() -> None:
+    html = """<head>
+      <template><link rel="canonical" href="/template"></template>
+      <link rel="canonical" hreflang="en" href="/alternate">
+      </head><body><link rel="canonical" href="/body"></body>"""
+    header = '<https://example.com/different>; rel=canonical; anchor="/other"'
+    ignored = analyze_html(html, "https://example.com/", fetch(), link_headers=(header,))
+    assert ignored.metadata.canonical_relationship == "ignored"
+    assert check(ignored, "canonical").status == CheckStatus.WARNING
+    result = analyze_html(
+        html, "https://example.com/", fetch(), link_headers=(header, "<https://example.com/use>; rel=canonical")
+    )
+    assert result.metadata.canonical_relationship == "valid_same_host"
+    assert result.metadata.canonical_resolved == "https://example.com/use"
+
+
+def test_malformed_canonical_uses_no_resolved_target() -> None:
+    for target in ("https://", "#fragment", "https://example.com:invalid/"):
+        html = f'<head><link rel="canonical" href="{target}"></head>'
+        result = analyze_html(html, "https://example.com/", fetch())
+        assert result.metadata.canonical_relationship == "malformed"
+        assert result.metadata.canonical_resolved is None
+        assert check(result, "canonical").status == CheckStatus.FAIL

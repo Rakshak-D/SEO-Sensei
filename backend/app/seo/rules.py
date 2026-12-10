@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 
-SCORING_VERSION = "1.3"
+SCORING_VERSION = "1.4"
 
 CATEGORY_WEIGHTS: dict[str, float] = {
     "technical_indexability": 30.0,
@@ -337,9 +337,34 @@ CHECK_POLICIES: dict[str, FindingPolicy] = {
         "canonical",
         (
             _action(
+                (_p("canonical_relationship", "eq", "conflicting"), _FAIL),
+                "Resolve conflicting canonical URLs",
+                "The fetched page declares different canonical targets. Choose the intended URL and make the HTML and response headers agree.",
+                Impact.HIGH,
+                Effort.MODERATE,
+                AnatomyPart.TECHNICAL,
+                verdict_focus="The conflicting canonical URLs",
+            ),
+            _action(
+                (_p("canonical_relationship", "eq", "duplicate"), _WARNING),
+                "Consolidate repeated canonical declarations",
+                "Multiple declarations resolve to the same URL. Keep one authoritative declaration so future edits cannot make the targets disagree.",
+                Impact.LOW,
+                Effort.QUICK,
+                AnatomyPart.TECHNICAL,
+            ),
+            _action(
+                (_p("canonical_relationship", "eq", "ignored"), _WARNING),
+                "Place the canonical in the page head or response headers",
+                "The observed declarations are outside the supported source context or have parameters meant for alternate versions. Use a page-level canonical for this document.",
+                Impact.MEDIUM,
+                Effort.QUICK,
+                AnatomyPart.TECHNICAL,
+            ),
+            _action(
                 (_p("canonical_relationship", "eq", "malformed"), _FAIL),
                 "Correct the canonical URL",
-                "The canonical link could not be parsed as an HTTP or HTTPS URL.",
+                "At least one canonical declaration lacks a usable HTTP or HTTPS target URL.",
                 Impact.HIGH,
                 Effort.MODERATE,
                 AnatomyPart.TECHNICAL,

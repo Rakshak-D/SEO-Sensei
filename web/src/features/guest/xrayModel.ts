@@ -143,7 +143,7 @@ function linkObservation(analysis: LiveSeoAnalysis): Observation {
 
 function robotsObservation(analysis: LiveSeoAnalysis): Observation {
   const observed = analysis.checks.find((check) => check.id === "robots_directives")?.evidence.observed;
-  if (analysis.deterministic_score.version === "1.3" && observed !== undefined) {
+  if (["1.3", "1.4"].includes(analysis.deterministic_score.version) && observed !== undefined) {
     return { value: observed, assessment: "observed" };
   }
   const directives = analysis.metadata?.robots_directives;
@@ -215,6 +215,11 @@ function canonicalObservation(analysis: LiveSeoAnalysis): Observation {
   const metadata = analysis.metadata;
   if (!metadata || metadata.canonical_relationship === undefined) {
     return { value: "Canonical URL not assessed in this report.", assessment: "not_assessed" };
+  }
+  const observed = analysis.checks.find((check) => check.id === "canonical")?.evidence.observed;
+  if (analysis.deterministic_score.version === "1.4" && observed !== undefined) {
+    const assessment = metadata.canonical_relationship === "missing" ? "not_found" : "observed";
+    return { value: observed, assessment };
   }
   if (metadata.canonical_relationship === "missing" || metadata.canonical == null) {
     return { value: "No canonical link was found in the fetched HTML.", assessment: "not_found" };

@@ -14,6 +14,7 @@ from collections.abc import Iterator
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
+from .canonical import inspect_canonicals
 from .findings import resolve_findings
 from .models import (
     CategoryScore,
@@ -49,6 +50,9 @@ from .rules import (
 
 STOP_WORDS = frozenset("a an and are as at be by for from in is it of on or that the this to with your".split())
 MIXED_CONTENT_RE = re.compile(r"(?:src|href|action)\s*=\s*['\"]http://", re.IGNORECASE)
+_HEAD_ELEMENTS = frozenset({"html", "head", "base", "link", "meta", "title", "style", "script", "noscript", "template"})
+_NON_DECLARATION_CONTAINERS = frozenset({"template", "noscript"})
+_CANONICAL_QUALIFIERS = frozenset({"hreflang", "lang", "media", "type"})
 HEADING_LEVELS = {f"h{level}": level for level in range(1, 7)}
 HREFLANG_RE = re.compile(r"^(?:[a-z]{2,3}(?:-[A-Z]{2}|-[0-9]{3})?|x-default)$")
 
@@ -68,6 +72,9 @@ class _SEOHTMLParser(HTMLParser):
         self.title_count = 0
         self.meta: list[dict[str, str]] = []
         self.links: list[dict[str, str]] = []
+        self.canonical_links: list[tuple[str, bool]] = []
+        self.canonical_base: str | None = None
+        self._head_finished = False
         self.anchors: list[_Link] = []
         self.images: list[dict[str, str]] = []
         self.headings: dict[str, list[str]] = {"h1": [], "h2": [], "h3": []}
@@ -101,8 +108,24 @@ class _SEOHTMLParser(HTMLParser):
                 self.charset = attr_map["charset"].strip()
             if attr_map.get("name", "").lower() == "viewport":
                 self.viewport = attr_map.get("content", "").strip()
+        if (
+            not self._head_finished
+            and tag not in _HEAD_ELEMENTS
+            and _NON_DECLARATION_CONTAINERS.isdisjoint(self._stack)
+        ):
+            self._head_finished = True
+        if tag == "base" and "href" in attr_map and self.canonical_base is None and not self._head_finished:
+            if _NON_DECLARATION_CONTAINERS.isdisjoint(self._stack):
+                self.canonical_base = attr_map["href"].strip()
         if tag == "link":
             self.links.append(attr_map)
+            if "canonical" in attr_map.get("rel", "").lower().split():
+                usable = (
+                    not self._head_finished
+                    and _NON_DECLARATION_CONTAINERS.isdisjoint(self._stack)
+                    and _CANONICAL_QUALIFIERS.isdisjoint(attr_map)
+                )
+                self.canonical_links.append((attr_map.get("href", "").strip(), usable))
         if tag == "img":
             self.images.append(attr_map)
         level = HEADING_LEVELS.get(tag)
@@ -127,6 +150,8 @@ class _SEOHTMLParser(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
+        if tag == "head":
+            self._head_finished = True
         if tag == "title" and self._title_depth:
             self.title_parts.extend(self._current_text_parts())
             self._title_depth = 0
@@ -162,6 +187,8 @@ class _SEOHTMLParser(HTMLParser):
             self._script_parts.append(data)
         ignored = {"script", "style", "noscript", "template", "head", "title"}
         if not any(tag in ignored for tag in self._stack):
+            if data.strip():
+                self._head_finished = True
             self.visible_parts.append(data)
 
     def _current_text_parts(self) -> list[str]:
@@ -181,31 +208,6 @@ def _meta_value(meta: list[dict[str, str]], name: str) -> str | None:
         if item.get("name", "").lower() == name or item.get("property", "").lower() == name:
             return item.get("content", "").strip()
     return None
-
-
-def _canonical_data(parser: _SEOHTMLParser, final_url: str) -> tuple[str | None, str | None, str]:
-    canonical: str | None = None
-    for link in parser.links:
-        rel = {token.lower() for token in link.get("rel", "").split()}
-        if "canonical" in rel:
-            canonical = link.get("href", "").strip()
-            break
-    if canonical is None:
-        return None, None, "missing"
-    if not canonical:
-        return "", None, "malformed"
-    try:
-        resolved = urljoin(final_url, canonical)
-        parsed = urlsplit(resolved)
-        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-            return canonical, None, "malformed"
-    except ValueError:
-        return canonical, None, "malformed"
-    final_host = urlsplit(final_url).hostname
-    relation = "relative" if not urlsplit(canonical).scheme and not urlsplit(canonical).netloc else "valid_same_host"
-    if parsed.hostname and final_host and parsed.hostname.lower() != final_host.lower():
-        relation = "valid_other_host"
-    return canonical, resolved, relation
 
 
 def _hreflang_info(parser: _SEOHTMLParser, final_url: str) -> HreflangInfo:
@@ -384,7 +386,12 @@ def _score(checks: list[SEOCheck]) -> SEOScore:
 
 
 def analyze_html(
-    html: str, final_url: str, fetch: FetchMetadata, *, robots_headers: tuple[str, ...] = ()
+    html: str,
+    final_url: str,
+    fetch: FetchMetadata,
+    *,
+    robots_headers: tuple[str, ...] = (),
+    link_headers: tuple[str, ...] = (),
 ) -> SEOAnalysis:
     """Analyze bounded HTML without performing any network or AI operation."""
 
@@ -394,7 +401,8 @@ def analyze_html(
 
     title = _text(parser.title_parts)
     description = _meta_value(parser.meta, "description") or ""
-    canonical, canonical_resolved, canonical_relationship = _canonical_data(parser, final_url)
+    canonical = inspect_canonicals(parser.canonical_links, link_headers, final_url, parser.canonical_base)
+    canonical_relationship = canonical.relationship
     headers = robots_headers or ((fetch.x_robots_tag,) if fetch.x_robots_tag else ())
     robots, robots_evidence, scoped_block = _robots_directives(parser, headers)
     visible_text = _text(parser.visible_parts)
@@ -449,9 +457,9 @@ def analyze_html(
         title_count=parser.title_count,
         description=description,
         description_length=len(description),
-        canonical=canonical,
-        canonical_resolved=canonical_resolved,
-        canonical_relationship=canonical_relationship,  # type: ignore[arg-type]
+        canonical=canonical.raw,
+        canonical_resolved=canonical.resolved,
+        canonical_relationship=canonical_relationship,
         robots_directives=robots,
         language=parser.html_lang,
         viewport=parser.viewport,
@@ -638,9 +646,9 @@ def analyze_html(
     )
     canonical_status = (
         CheckStatus.FAIL
-        if canonical_relationship == "malformed"
+        if canonical_relationship in {"malformed", "conflicting"}
         else CheckStatus.WARNING
-        if canonical_relationship in {"missing", "valid_other_host", "relative"}
+        if canonical_relationship in {"missing", "valid_other_host", "relative", "duplicate", "ignored"}
         else CheckStatus.PASS
     )
     canonical_points = (
@@ -654,7 +662,7 @@ def analyze_html(
             canonical_status,
             canonical_points,
             4,
-            f"Canonical relationship: {canonical_relationship}.",
+            canonical.evidence,
             "Use one parseable canonical URL and verify its intended host relationship.",
         )
     )

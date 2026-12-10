@@ -41,6 +41,7 @@ class FetchResult:
     body: str | None = None
     error: FetchErrorCode | None = None
     robots_headers: tuple[str, ...] = ()
+    link_headers: tuple[str, ...] = ()
 
     @property
     def succeeded(self) -> bool:
@@ -369,6 +370,7 @@ class SafeFetcher:
                         elapsed_time=time.perf_counter() - started,
                         x_robots_tag=response.headers.get("x-robots-tag"),
                         robots_headers=tuple(response.headers.get_list("x-robots-tag")),
+                        link_headers=tuple(response.headers.get_list("link")),
                         body=body,
                     )
                 except FetchError as exc:

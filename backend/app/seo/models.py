@@ -77,6 +77,11 @@ class FetchMetadata(BaseModel):
     x_robots_tag: Annotated[str, StringConstraints(max_length=2_000)] | None = None
 
 
+CanonicalRelationship = Literal[
+    "missing", "valid_same_host", "valid_other_host", "relative", "malformed", "conflicting", "duplicate", "ignored"
+]
+
+
 class PageMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -87,7 +92,7 @@ class PageMetadata(BaseModel):
     description_length: int = Field(ge=0)
     canonical: Annotated[str, StringConstraints(max_length=2_048)] | None = None
     canonical_resolved: Annotated[str, StringConstraints(max_length=2_048)] | None = None
-    canonical_relationship: Literal["missing", "valid_same_host", "valid_other_host", "relative", "malformed"]
+    canonical_relationship: CanonicalRelationship
     robots_directives: list[Annotated[str, StringConstraints(max_length=64)]] = Field(
         default_factory=list, max_length=30
     )

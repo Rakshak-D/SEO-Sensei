@@ -1,5 +1,13 @@
 # SEO Sensei product qualification
 
+## Scoring 1.4 follow-up
+
+Canonical evidence now includes eligible declarations from the HTML head and the final HTTP `Link` response fields. Conflicting targets create a high-priority finding with both sources visible in Page X-ray. Matching duplicates and declarations outside the supported context have their own review findings. A declared URL is an observation about the fetched source. [Scoring rules](seo-scoring.md)
+
+Pytest passed 458 tests on each of Python 3.11 and 3.12, with one Windows skip per run. The 90 web unit tests, 24 local Chromium tests, lint, type checking, production build, Ruff, mypy and repository security checks passed. The production fetcher returned a same-host canonical on MDN's Link reference and a missing declaration on Example Domain. All six local HTTPS integration tests passed behind Caddy, including a browser assertion that checks the two canonical sources in the existing guest audit request.
+
+[Desktop conflict evidence](../web/review/product-qualification/canonical-conflict-desktop.png) · [Mobile conflict evidence](../web/review/product-qualification/canonical-conflict-mobile.png) · [HTTPS integration results](../web/review/product-qualification/canonical-caddy-checks.txt)
+
 ## Scoring 1.3 follow-up
 
 The robots check now preserves the crawler scope and source of supported directives. Googlebot-specific and generic indexing restrictions can produce blocking findings. Restrictions aimed at Google News or another crawler produce a separate review item. The reported scope survives from independently received header fields through the engine, findings resolver, and Page X-ray. The bundled historical report retains its original scoring version. [Scoring rules](seo-scoring.md)
@@ -60,7 +68,7 @@ React validates the guest or operator response before creating its in-memory rep
 | Medium | Fixed mobile navigation obstructed a specialist report action. | Reserve layout clearance for the fixed navigation. Browser reflow and bottom clearance pass across tested widths. |
 | Medium | Dead keyword input and future module entries created false affordances. | Removed them. The retained controls navigate to supported routes or invoke real operations. |
 | Medium | Header and footer explanations inferred absence from missing inspection data. | Report that those areas are outside the checks. |
-| Open | Alternate canonical signals, encoding and HTML parser fidelity. | Existing checks remain source-level heuristics. Duplicate and HTTP canonicals need dedicated representation before those signals can support more precise diagnoses. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
+| Open | Encoding and HTML parser fidelity. | Source parsing has documented limits on malformed and client-rendered documents. Version 1.4 addresses conflicting, duplicate and HTTP canonical declarations. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
 | Open | SSRF and resource behavior in hosted infrastructure. | Existing per-hop validation, private-address rejection, DNS pinning and budgets are covered by local fixtures. Deployment-specific egress, proxies and load require a staged environment. |
 
 ## Verification

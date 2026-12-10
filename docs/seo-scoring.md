@@ -1,6 +1,6 @@
 # Deterministic SEO scoring
 
-SEO Sensei uses deterministic scoring model version `1.3`. The score is a bounded engineering heuristic for the checks and fetch signals listed below. It is not a search-ranking prediction and does not establish current index status, traffic, user experience, or rich-result eligibility.
+SEO Sensei uses deterministic scoring model version `1.4`. The score is a bounded engineering heuristic for the checks and fetch signals listed below. It is not a search-ranking prediction and does not establish current index status, traffic, user experience, or rich-result eligibility.
 
 ## Categories and weights
 
@@ -23,6 +23,12 @@ The eight weights still sum to 100. The score calculation is unchanged from vers
 4. Sum the rounded category contributions, round to the nearest integer, and clamp the result to `0..100`.
 
 Formally, for category `c`, `category_c = round2(weight_c * (sum(points_c) / sum(max_points_c)))`; an empty denominator uses ratio `1`. `overall = clamp(round(sum(category_c)), 0, 100)`, using Python's built-in `round` behavior (ties to even). Checks, weights, and thresholds are deterministic and use no current time, randomness, Gemini output, or network access in the scoring calculation.
+
+## Version 1.4 observations
+
+- The canonical check uses supported page-level declarations from the fetched HTML head and final HTTP `Link` response fields. Relative HTML targets use the first head base with an href when usable, otherwise the response URL. HTTP targets use the response URL. Canonical attributes meant for alternate content, different-context header anchors, and HTML declarations outside the head are excluded from the preferred-target calculation.
+- Distinct valid targets or an invalid declaration fail the check and earn 0/4. Matching duplicates, only excluded declarations, a missing declaration, a relative target or a different-host target raise a review warning and earn 2/4. One usable absolute same-host declaration earns 4/4. For conflict or invalid syntax, the audit leaves the resolved target empty.
+- Evidence shows the source and resolved URLs for up to four distinct source-and-target pairs and counts additional observations. Targets are compared by scheme, host, effective port, path and query. The check reads static HTML and response fields. It performs no target fetch and makes no claim about Google's chosen canonical. [Google Search Central canonical guidance](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) · [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288.html)
 
 ## Version 1.3 observations
 

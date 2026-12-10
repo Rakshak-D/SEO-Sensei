@@ -142,6 +142,10 @@ function linkObservation(analysis: LiveSeoAnalysis): Observation {
 }
 
 function robotsObservation(analysis: LiveSeoAnalysis): Observation {
+  const observed = analysis.checks.find((check) => check.id === "robots_directives")?.evidence.observed;
+  if (analysis.deterministic_score.version === "1.3" && observed !== undefined) {
+    return { value: observed, assessment: "observed" };
+  }
   const directives = analysis.metadata?.robots_directives;
   const header = analysis.fetch.x_robots_tag;
   if (directives === undefined && header == null) {

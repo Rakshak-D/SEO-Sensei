@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 
-SCORING_VERSION = "1.2"
+SCORING_VERSION = "1.3"
 
 CATEGORY_WEIGHTS: dict[str, float] = {
     "technical_indexability": 30.0,
@@ -239,12 +239,20 @@ CHECK_POLICIES: dict[str, FindingPolicy] = {
             _action(
                 (_p("robots_noindex", "eq", True),),
                 "Review the noindex directive",
-                "The fetched HTML or response headers include a noindex directive. Confirm that the page is intentionally marked this way; this observation does not establish current index status.",
+                "The fetched page declares an indexing restriction for all crawlers or Googlebot. Check the evidence and confirm that this scope is intentional.",
                 Impact.BLOCKING,
                 Effort.QUICK,
                 AnatomyPart.TECHNICAL,
                 verdict_focus="The page's noindex directive",
-                blocking_verdict="This page tells search engines not to index it.",
+                blocking_verdict="This page tells Google web search not to index it.",
+            ),
+            _action(
+                (_p("scoped_robots_block", "eq", True), _WARNING),
+                "Review crawler-specific indexing restrictions",
+                "A noindex or none directive applies to a specific crawler outside Google web search. Check the evidence to verify that the restriction is intentional.",
+                Impact.MEDIUM,
+                Effort.QUICK,
+                AnatomyPart.TECHNICAL,
             ),
             _action(
                 (_WARNING,),

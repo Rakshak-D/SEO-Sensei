@@ -1,5 +1,15 @@
 # SEO Sensei product qualification
 
+## Scoring 1.3 follow-up
+
+The robots check now preserves the crawler scope and source of supported directives. Googlebot-specific and generic indexing restrictions can produce blocking findings. Restrictions aimed at Google News or another crawler produce a separate review item. The reported scope survives from independently received header fields through the engine, findings resolver, and Page X-ray. The bundled historical report retains its original scoring version. [Scoring rules](seo-scoring.md)
+
+Fresh verification used the existing lockfiles. Pytest passed 453 tests on Windows under both Python 3.11 and 3.12, with one POSIX permission-test skip per run. Ruff, mypy, repository security checks, web lint, type checking, and the production build passed. The web suites passed 90 unit tests and 24 local Chromium tests. All six disposable Docker/Caddy browser tests passed. The analyzer returned version 1.3 with 23 checks for both Example Domain and W3C through the production fetcher. The new regression cases cover News and other crawler scope, generic `none`, Googlebot-specific `noindex`, and distinct response headers.
+
+[Desktop Page X-ray](../web/review/product-qualification/robots-xray-desktop.png) · [Mobile Page X-ray](../web/review/product-qualification/robots-xray-mobile.png) · [Caddy verification](../web/review/product-qualification/robots-caddy-checks.txt)
+
+The following sections retain the version 1.2 qualification record. Production qualification remains partial.
+
 ## Candidate and acceptance
 
 Baseline `fc588cdbfb0b751b607bc540b5ffe306bac26d8c`, the S2-C1 branch with the Evidence Ledger and guest report. Candidate branch `codex/product-qualification` lives in an isolated worktree. The original branch and its four untracked paths were preserved. No remote branch or public deployment was changed.
@@ -50,7 +60,7 @@ React validates the guest or operator response before creating its in-memory rep
 | Medium | Fixed mobile navigation obstructed a specialist report action. | Reserve layout clearance for the fixed navigation. Browser reflow and bottom clearance pass across tested widths. |
 | Medium | Dead keyword input and future module entries created false affordances. | Removed them. The retained controls navigate to supported routes or invoke real operations. |
 | Medium | Header and footer explanations inferred absence from missing inspection data. | Report that those areas are outside the checks. |
-| Open | Robots agent scope, alternate canonical signals, encoding and HTML parser fidelity. | Existing checks remain source-level heuristics. Scoped robots directives and duplicate/HTTP canonicals need dedicated representation before those signals can support more precise diagnoses. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
+| Open | Alternate canonical signals, encoding and HTML parser fidelity. | Existing checks remain source-level heuristics. Duplicate and HTTP canonicals need dedicated representation before those signals can support more precise diagnoses. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
 | Open | SSRF and resource behavior in hosted infrastructure. | Existing per-hop validation, private-address rejection, DNS pinning and budgets are covered by local fixtures. Deployment-specific egress, proxies and load require a staged environment. |
 
 ## Verification

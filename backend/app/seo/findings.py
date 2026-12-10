@@ -40,6 +40,7 @@ def _facts(analysis: SEOAnalysis, check: SEOCheck) -> dict[str, Any]:
         "status_code": analysis.fetch.status_code,
         "redirect_count": analysis.fetch.redirect_count,
         "robots_noindex": "noindex" in analysis.metadata.robots_directives,
+        "scoped_robots_block": check.evidence.value is True,
         "title_missing": not bool(analysis.metadata.title.strip()),
         "title_length": title_length,
         "title_length_count": f"{title_length} {'character' if title_length == 1 else 'characters'}",

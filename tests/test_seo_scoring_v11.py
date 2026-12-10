@@ -57,7 +57,7 @@ def all_pass_html() -> str:
 def test_empty_alt_is_not_counted_as_missing_or_failed_by_itself() -> None:
     result = analyze('<html><body><img src="/ornament.svg" alt="" role="presentation"></body></html>')
 
-    assert result.deterministic_score.version == "1.2"
+    assert result.deterministic_score.version == "1.3"
     assert result.images.total == 1
     assert result.images.with_alt == 1  # Legacy count: an alt attribute is present.
     assert result.images.missing_alt == 0
@@ -215,7 +215,7 @@ def test_verdicts_are_plain_language_and_handle_blocking_high_small_and_zero_cas
     small = analyze(clean.replace("Practical guide to choosing a local service", "Guide"))
     zero = analyze(clean.replace('<script type="application/ld+json">{"@type":"WebPage"}</script>', ""))
 
-    assert blocking.findings_summary.verdict == "This page tells search engines not to index it."
+    assert blocking.findings_summary.verdict == "This page tells Google web search not to index it."
     assert high.findings_summary.verdict.startswith("1 fix. ")
     assert "missing page description" in high.findings_summary.verdict.lower()
     assert small.findings_summary.verdict == "1 small fix."
@@ -231,10 +231,10 @@ def test_priority_order_and_verdict_distinguish_northstar_from_weak_input() -> N
 
     assert len(weak.findings_summary.prioritized_check_ids) >= 3
     assert weak.findings_summary.verdict != northstar.findings_summary.verdict
-    assert northstar.findings_summary.verdict == "This page tells search engines not to index it."
+    assert northstar.findings_summary.verdict == "This page tells Google web search not to index it."
     assert check(northstar, "robots_directives").impact == Impact.BLOCKING
     nofollow = analyze(all_pass_html().replace("<head>", '<head><meta name="robots" content="nofollow">'))
-    assert nofollow.findings_summary.verdict != "This page tells search engines not to index it."
+    assert nofollow.findings_summary.verdict != "This page tells Google web search not to index it."
     assert check(nofollow, "robots_directives").impact == Impact.MEDIUM
 
 
@@ -244,7 +244,7 @@ def test_repeated_analysis_is_identical_and_legacy_fields_remain_available() -> 
     second = analyze(html)
 
     assert first.model_dump(mode="json") == second.model_dump(mode="json")
-    assert first.deterministic_score.version == "1.2"
+    assert first.deterministic_score.version == "1.3"
     assert first.checks[0].title == "HTML retrieval succeeded"
     assert first.checks[0].recommendation
     assert "with_alt" in first.images.model_dump()
@@ -312,7 +312,7 @@ def test_v11_preserves_all_version_10_fixture_scores_and_check_statuses() -> Non
     for name, expected in samples.items():
         result = analyze(Path("tests/fixtures", name).read_text(encoding="utf-8"))
         summary = result.findings_summary
-        assert result.deterministic_score.version == "1.2"
+        assert result.deterministic_score.version == "1.3"
         assert result.deterministic_score.overall_score == expected["score"]
         assert (
             summary.raw_passes,
@@ -444,7 +444,7 @@ def test_json_ld_finding_grammar_preserves_v11_analysis(
     result = analyze(html)
     json_ld = check(result, "json_ld")
 
-    assert result.deterministic_score.version == "1.2"
+    assert result.deterministic_score.version == "1.3"
     assert result.deterministic_score.overall_score == expected_score
     assert tuple(item.id for item in result.checks) == tuple(item.id for item in analyze(all_pass_html()).checks)
     assert json_ld.status == expected_status
@@ -574,5 +574,5 @@ def test_multiple_blocking_findings_select_one_stable_plain_verdict() -> None:
         "http_status",
         "retrieval_success",
     ]
-    assert first.findings_summary.verdict == "This page tells search engines not to index it."
+    assert first.findings_summary.verdict == "This page tells Google web search not to index it."
     assert second.findings_summary.verdict == first.findings_summary.verdict

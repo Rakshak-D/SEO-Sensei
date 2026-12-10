@@ -58,7 +58,9 @@ async def get_full_seo_analysis_for_url(
         bytes_read=fetch_result.bytes_read,
         redirect_count=fetch_result.redirect_count,
         elapsed_time=fetch_result.elapsed_time,
-        x_robots_tag=fetch_result.x_robots_tag,
+        x_robots_tag=fetch_result.x_robots_tag[:2_000] if fetch_result.x_robots_tag else None,
     )
-    analysis: SEOAnalysis = analyze_html(fetch_result.body or "", final_url, fetch_metadata)
+    analysis: SEOAnalysis = analyze_html(
+        fetch_result.body or "", final_url, fetch_metadata, robots_headers=fetch_result.robots_headers
+    )
     return {"status": "success", **analysis.model_dump(mode="json")}

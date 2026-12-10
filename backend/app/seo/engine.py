@@ -183,15 +183,6 @@ def _meta_value(meta: list[dict[str, str]], name: str) -> str | None:
     return None
 
 
-def _all_meta_values(meta: list[dict[str, str]], names: set[str]) -> list[str]:
-    values: list[str] = []
-    for item in meta:
-        key = item.get("name", "").lower()
-        if key in names and item.get("content", "").strip():
-            values.append(item["content"].strip())
-    return values
-
-
 def _canonical_data(parser: _SEOHTMLParser, final_url: str) -> tuple[str | None, str | None, str]:
     canonical: str | None = None
     for link in parser.links:
@@ -239,17 +230,60 @@ def _hreflang_info(parser: _SEOHTMLParser, final_url: str) -> HreflangInfo:
     return HreflangInfo(links=links[:50], malformed_count=malformed)
 
 
-def _robots_directives(parser: _SEOHTMLParser, fetch: FetchMetadata) -> list[str]:
-    directives: list[str] = []
-    for value in _all_meta_values(parser.meta, {"robots", "googlebot", "googlebot-news"}):
-        for directive in re.split(r"[,\s]+", value.lower()):
-            if directive and directive not in directives:
-                directives.append(directive)
-    if fetch.x_robots_tag:
-        for directive in re.split(r"[,\s]+", fetch.x_robots_tag.lower()):
-            if directive and directive not in directives:
-                directives.append(directive)
-    return directives[:30]
+_ROBOTS_FLAGS = frozenset(
+    "all index follow none noindex nofollow noarchive nosnippet noimageindex notranslate indexifembedded nositelinkssearchbox".split()
+)
+_ROBOTS_ARGUMENTS = frozenset({"max-snippet", "max-image-preview", "max-video-preview", "unavailable_after"})
+_ROBOTS_PREFIX = re.compile(r"^([a-z][a-z0-9_-]{0,63}):\s*(.*)$", re.DOTALL)
+
+
+def _robots_directives(parser: _SEOHTMLParser, headers: tuple[str, ...]) -> tuple[list[str], str, bool]:
+    sources: dict[tuple[str, str], dict[str, None]] = {}
+    effective: dict[str, None] = {}
+
+    def observe(value: str, source: str, scope: str) -> None:
+        for part in value.lower().split(","):
+            fragment = part.strip()
+            prefix = _ROBOTS_PREFIX.fullmatch(fragment)
+            if prefix is not None:
+                name, argument = prefix.groups()
+                if name in _ROBOTS_ARGUMENTS:
+                    if argument:
+                        sources.setdefault((source, scope), {})[name] = None
+                        if scope in {"robots", "googlebot"}:
+                            effective[name] = None
+                    continue
+                if source != "X-Robots-Tag" or name in _ROBOTS_FLAGS:
+                    continue
+                scope, fragment = name, argument
+            flags = fragment.split()
+            if not flags or not all(flag in _ROBOTS_FLAGS for flag in flags):
+                continue
+            observed = sources.setdefault((source, scope), {})
+            for flag in flags:
+                observed[flag] = None
+                if scope in {"robots", "googlebot"}:
+                    if flag == "none":
+                        effective.update(dict.fromkeys(("noindex", "nofollow")))
+                    else:
+                        effective[flag] = None
+
+    for meta in parser.meta:
+        scope = meta.get("name", "").strip().lower()
+        if scope in {"robots", "googlebot", "googlebot-news"}:
+            observe(meta.get("content", ""), "HTML meta", scope)
+    for header in headers:
+        observe(header, "X-Robots-Tag", "robots")
+
+    evidence = " | ".join(
+        f"{source} ({'all crawlers' if scope == 'robots' else scope}): {', '.join(directives)}"
+        for (source, scope), directives in sources.items()
+    )
+    scoped_block = any(
+        scope not in {"robots", "googlebot"} and ("noindex" in directives or "none" in directives)
+        for (_, scope), directives in sources.items()
+    )
+    return list(effective), evidence, scoped_block
 
 
 def _json_ld_info(blocks: list[str]) -> StructuredDataInfo:
@@ -349,7 +383,9 @@ def _score(checks: list[SEOCheck]) -> SEOScore:
     )
 
 
-def analyze_html(html: str, final_url: str, fetch: FetchMetadata) -> SEOAnalysis:
+def analyze_html(
+    html: str, final_url: str, fetch: FetchMetadata, *, robots_headers: tuple[str, ...] = ()
+) -> SEOAnalysis:
     """Analyze bounded HTML without performing any network or AI operation."""
 
     parser = _SEOHTMLParser()
@@ -359,7 +395,8 @@ def analyze_html(html: str, final_url: str, fetch: FetchMetadata) -> SEOAnalysis
     title = _text(parser.title_parts)
     description = _meta_value(parser.meta, "description") or ""
     canonical, canonical_resolved, canonical_relationship = _canonical_data(parser, final_url)
-    robots = _robots_directives(parser, fetch)
+    headers = robots_headers or ((fetch.x_robots_tag,) if fetch.x_robots_tag else ())
+    robots, robots_evidence, scoped_block = _robots_directives(parser, headers)
     visible_text = _text(parser.visible_parts)
     terms = [term.lower() for term in re.findall(r"[\w'-]+", visible_text, flags=re.UNICODE)]
     term_counts = Counter(term for term in terms if len(term) > 3 and term not in STOP_WORDS)
@@ -534,7 +571,7 @@ def analyze_html(html: str, final_url: str, fetch: FetchMetadata) -> SEOAnalysis
         CheckStatus.FAIL
         if "noindex" in robots
         else CheckStatus.WARNING
-        if any(item in robots for item in {"nofollow", "noarchive"})
+        if "nofollow" in robots or scoped_block
         else CheckStatus.PASS
     )
     robot_points = 0 if robot_status == CheckStatus.FAIL else 3 if robot_status == CheckStatus.WARNING else 5
@@ -546,8 +583,12 @@ def analyze_html(html: str, final_url: str, fetch: FetchMetadata) -> SEOAnalysis
             robot_status,
             robot_points,
             5,
-            f"Detected directives: {', '.join(robots) if robots else 'none'}.",
+            (
+                f"Google web directives: {', '.join(robots) or 'none recognized'}. "
+                f"{robots_evidence or 'No supported directives observed.'}"
+            )[:2_000],
             "Review robots directives against the intended indexing and crawling behavior.",
+            scoped_block,
         )
     )
 

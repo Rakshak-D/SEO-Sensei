@@ -40,6 +40,7 @@ class FetchResult:
     x_robots_tag: str | None = None
     body: str | None = None
     error: FetchErrorCode | None = None
+    robots_headers: tuple[str, ...] = ()
 
     @property
     def succeeded(self) -> bool:
@@ -367,6 +368,7 @@ class SafeFetcher:
                         redirect_chain=tuple(redirects),
                         elapsed_time=time.perf_counter() - started,
                         x_robots_tag=response.headers.get("x-robots-tag"),
+                        robots_headers=tuple(response.headers.get_list("x-robots-tag")),
                         body=body,
                     )
                 except FetchError as exc:

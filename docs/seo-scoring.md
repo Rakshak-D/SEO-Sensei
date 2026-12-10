@@ -1,6 +1,6 @@
 # Deterministic SEO scoring
 
-SEO Sensei uses deterministic scoring model version `1.2`. The score is a bounded engineering heuristic for the checks and fetch signals listed below. It is not a search-ranking prediction and does not establish current index status, traffic, user experience, or rich-result eligibility.
+SEO Sensei uses deterministic scoring model version `1.3`. The score is a bounded engineering heuristic for the checks and fetch signals listed below. It is not a search-ranking prediction and does not establish current index status, traffic, user experience, or rich-result eligibility.
 
 ## Categories and weights
 
@@ -23,6 +23,12 @@ The eight weights still sum to 100. The score calculation is unchanged from vers
 4. Sum the rounded category contributions, round to the nearest integer, and clamp the result to `0..100`.
 
 Formally, for category `c`, `category_c = round2(weight_c * (sum(points_c) / sum(max_points_c)))`; an empty denominator uses ratio `1`. `overall = clamp(round(sum(category_c)), 0, 100)`, using Python's built-in `round` behavior (ties to even). Checks, weights, and thresholds are deterministic and use no current time, randomness, Gemini output, or network access in the scoring calculation.
+
+## Version 1.3 observations
+
+- The robots check separates Google web directives from restrictions aimed at another crawler. A generic or Googlebot-only `noindex` fails the check and earns 0/5. A matching `none` expands to `noindex` and `nofollow`.
+- A crawler-specific indexing restriction outside Google web results or an applicable `nofollow` earns 3/5 and prompts a scope review. `noarchive` remains observable and earns no deduction. Evidence identifies the HTML or header source and its declared scope.
+- The fetcher retains individual `X-Robots-Tag` fields for analysis. An unscoped field following a scoped one retains its own scope. Check IDs, weights and response fields are unchanged. The supported directives describe fetched source. Actual bot access, embedding behavior, date-based expiry and current index status require separate verification. [Google Search Central robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag)
 
 ## Version 1.2 observations
 

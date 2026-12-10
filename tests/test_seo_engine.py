@@ -127,3 +127,42 @@ def test_heading_hierarchy_uses_document_order_through_h6() -> None:
     result = analyze_html(html, "https://example.com/", fetch())
     assert result.headings.hierarchy_jumps == []
     assert check(result, "heading_hierarchy").status == CheckStatus.PASS
+
+
+def test_news_and_other_crawler_directives_are_scoped() -> None:
+    html = '<meta name="GOOGLEBOT-News" content="none">'
+    result = analyze_html(
+        html, "https://example.com/", fetch(), robots_headers=("otherbot: noindex, nofollow", "max-snippet:50")
+    )
+    robots = check(result, "robots_directives")
+    assert result.metadata.robots_directives == ["max-snippet"]
+    assert robots.status == CheckStatus.WARNING
+    assert robots.finding_title == "Review crawler-specific indexing restrictions"
+    assert "HTML meta (googlebot-news): none" in robots.evidence.observed
+    assert "X-Robots-Tag (otherbot): noindex, nofollow" in robots.evidence.observed
+
+
+def test_unscoped_header_keeps_its_scope_after_a_separate_scoped_field() -> None:
+    result = analyze_html("", "https://example.com/", fetch(), robots_headers=("otherbot: nofollow", "NONE"))
+    robots = check(result, "robots_directives")
+    assert robots.status == CheckStatus.FAIL
+    assert result.metadata.robots_directives == ["noindex", "nofollow"]
+    assert "X-Robots-Tag (all crawlers): none" in robots.evidence.observed
+
+
+def test_googlebot_only_noindex_cannot_be_overridden_by_generic_index() -> None:
+    html = '<meta name="robots" content="index, follow"><meta name="googlebot" content="noindex">'
+    result = analyze_html(html, "https://example.com/", fetch())
+    robots = check(result, "robots_directives")
+    assert robots.status == CheckStatus.FAIL
+    assert "HTML meta (googlebot): noindex" in robots.evidence.observed
+
+
+def test_unrecognized_directive_content_does_not_become_a_noindex() -> None:
+    result = analyze_html(
+        '<meta name="robots" content="arbitrary words noindex">',
+        "https://example.com/",
+        fetch(x_robots_tag="unavailable_after: Wed, 25 Jun 2030 15:00:00 PST"),
+    )
+    assert check(result, "robots_directives").status == CheckStatus.PASS
+    assert result.metadata.robots_directives == ["unavailable_after"]

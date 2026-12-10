@@ -134,13 +134,14 @@ def test_localhost_hostname_is_rejected_by_resolved_ip(monkeypatch: pytest.Monke
     assert exc_info.value.code == FetchErrorCode.BLOCKED_DESTINATION
 
 
-async def _serve(handler: Callable[[str], Awaitable[tuple[int, dict[str, str], bytes]]]):
+async def _serve(handler: Callable[[str], Awaitable[tuple[int, dict[str, str] | httpx.Headers, bytes]]]):
     async def connection(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         request = (await reader.read(4096)).decode("ascii", errors="ignore")
         path = request.split(" ", 2)[1].split("?", 1)[0]
         status, headers, body = await handler(path)
         writer.write(f"HTTP/1.1 {status} OK\r\n".encode())
-        for key, value in headers.items():
+        fields = headers.multi_items() if isinstance(headers, httpx.Headers) else headers.items()
+        for key, value in fields:
             writer.write(f"{key}: {value}\r\n".encode())
         writer.write(b"Connection: close\r\n\r\n")
         writer.write(body)
@@ -153,7 +154,7 @@ async def _serve(handler: Callable[[str], Awaitable[tuple[int, dict[str, str], b
 
 
 async def _fetch_from_local(
-    handler: Callable[[str], Awaitable[tuple[int, dict[str, str], bytes]]],
+    handler: Callable[[str], Awaitable[tuple[int, dict[str, str] | httpx.Headers, bytes]]],
     fetch_settings: Settings | None = None,
     url_path: str = "/",
 ):
@@ -173,6 +174,25 @@ async def _fetch_from_local(
         fetcher_module.resolve_safe_addresses = original_resolver
         server.close()
         await server.wait_closed()
+
+
+def test_repeated_robots_headers_preserve_field_boundaries() -> None:
+    async def handler(path: str):
+        return (
+            200,
+            httpx.Headers(
+                [
+                    ("Content-Type", "text/html"),
+                    ("X-Robots-Tag", "otherbot: noindex, nofollow"),
+                    ("X-Robots-Tag", "none"),
+                ]
+            ),
+            b"<html></html>",
+        )
+
+    result = run(_fetch_from_local(handler))
+    assert result.succeeded
+    assert result.robots_headers == ("otherbot: noindex, nofollow", "none")
 
 
 def test_bounded_html_is_accepted() -> None:

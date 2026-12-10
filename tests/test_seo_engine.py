@@ -90,6 +90,39 @@ def test_structured_data_robots_text_and_mixed_content() -> None:
     assert result.metadata.mixed_content_reference_count == 1
 
 
+def test_lexical_counts_preserve_unicode_token_boundaries_and_tie_order() -> None:
+    html = "<p>---- L'état L'ÉTAT İSTANBUL İstanbul CAFÉ café 'ab' -- co-op cafe\u0301</p><p>โลก</p>"
+    result = analyze_html(html, "https://example.com/", fetch())
+
+    assert result.lexical_signals.visible_word_count == 10
+    assert [(term.term, term.count) for term in result.lexical_signals.frequent_terms] == [
+        ("café", 2),
+        ("i\u0307stanbul", 2),
+        ("l'état", 2),
+        ("'ab'", 1),
+        ("----", 1),
+        ("cafe", 1),
+        ("co-op", 1),
+    ]
+    assert check(result, "visible_text").evidence.value == 10
+
+
+def test_large_repeated_text_retains_exact_counts_and_omits_oversized_terms() -> None:
+    html = f"<p>{'x' * 81} {'Solar ' * 100_001}</p>"
+    result = analyze_html(html, "https://example.com/", fetch(bytes_read=len(html)))
+
+    assert result.lexical_signals.visible_word_count == 100_002
+    assert [(term.term, term.count) for term in result.lexical_signals.frequent_terms] == [("solar", 100_001)]
+
+
+def test_lexical_word_count_handles_the_configurable_fetch_budget() -> None:
+    html = "<p>" + "a " * 1_000_001 + "</p>"
+    result = analyze_html(html, "https://example.com/", fetch(bytes_read=len(html)))
+
+    assert result.lexical_signals.visible_word_count == 1_000_001
+    assert check(result, "visible_text").evidence.value == 1_000_001
+
+
 def test_canonical_variants_and_score_bounds() -> None:
     malformed = analyze_html("<link rel='canonical' href='javascript:alert(1)'>", "https://example.com", fetch())
     assert malformed.metadata.canonical_relationship == "malformed"

@@ -179,7 +179,9 @@ budget for measurement. Guest limits stay at their defaults.
 
 The report records successful throughput, response and fetch latency percentiles,
 HTML and report sizes, readiness samples, API container CPU and memory samples,
-and the admission and retry outcome for a four-visitor guest burst. Add
+and the admission and retry outcome for a four-visitor guest burst. After the
+timed windows, it checks a larger report with six-digit term counts and
+Unicode terms against the HTTPS analysis endpoint. Add
 `-LoadSmoke` for two short windows that exercise the same request path.
 The measurements describe this local fixture and runtime. Hosted DNS, remote
 origin TLS, production ingress and external providers require separate checks.

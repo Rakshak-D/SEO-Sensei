@@ -61,6 +61,13 @@ function successfulAudit(response, url) {
     && Number.isInteger(response.data.deterministic_score?.overall_score) && response.data.fetch?.status_code === 200;
 }
 
+function audit(url) {
+  return call(apiHost, "/analyse-url", {
+    headers: { authorization: "Bearer phase2d-integration-only-token" },
+    payload: { url, include_ai_recommendations: false },
+  });
+}
+
 async function measure(concurrency, seconds, fixturePath = "/audit") {
   const url = fixture + fixturePath;
   const started = performance.now();
@@ -71,10 +78,7 @@ async function measure(concurrency, seconds, fixturePath = "/audit") {
   const workers = Array.from({ length: concurrency }, async () => {
     while (performance.now() < deadline) {
       try {
-        const response = await call(apiHost, "/analyse-url", {
-          headers: { authorization: "Bearer phase2d-integration-only-token" },
-          payload: { url, include_ai_recommendations: false },
-        });
+        const response = await audit(url);
         if (successfulAudit(response, url)) {
           attempts.push({ status: 200, ms: response.ms, fetchMs: response.data.fetch.elapsed_time * 1000,
             htmlBytes: response.data.fetch.bytes_read, jsonBytes: response.jsonBytes, wireBytes: response.wireBytes });
@@ -164,9 +168,21 @@ try {
     results.push(result);
     console.info(JSON.stringify({ ...result, dockerApiSamples: result.dockerApiSamples.length }));
   }
-  writeFileSync(outputFile, JSON.stringify({ node: process.version, guest, phases: results }, null, 2) + "\n", { flag: "wx" });
+  const lexicalUrl = fixture + "/lexical";
+  const lexicalResponse = await audit(lexicalUrl);
+  const signals = lexicalResponse.data.lexical_signals;
+  const lexical = {
+    status: lexicalResponse.status,
+    validReport: successfulAudit(lexicalResponse, lexicalUrl),
+    visibleWords: signals?.visible_word_count,
+    solarCount: signals?.frequent_terms?.find(({ term }) => term === "solar")?.count,
+    termLengths: signals?.frequent_terms?.map(({ term }) => [...term].length),
+  };
+  writeFileSync(outputFile, JSON.stringify({ node: process.version, guest, phases: results, lexical }, null, 2) + "\n", { flag: "wx" });
   if (guest.statuses.join(",") !== "200,200,429,429" || guest.validReports !== 2
     || !guest.rejectedVisitorRecovered || guest.retryAfterSeconds.some((seconds) => !(seconds > 0))
+    || !lexical.validReport || lexical.visibleWords !== 100_003 || lexical.solarCount !== 100_001
+    || lexical.termLengths?.join(",") !== "5,80"
     || results.some((phase) => !phase.successful || Object.keys(phase.errors).length || !phase.readiness.samples
       || phase.readiness.failures || !phase.dockerApiSamples.length)) {
     process.exitCode = 1;

@@ -136,6 +136,23 @@ describe("Northstar fixture contract", () => {
     expect(parsed.hreflang?.links).toEqual([]);
   });
 
+  it("retains large lexical counts and counts Unicode code points in terms", () => {
+    const signals = {
+      visible_word_count: 1_000_001,
+      frequent_terms: [{ term: "\u{10428}".repeat(80), count: 100_001 }],
+    };
+    const report = { ...fixtureData.analysis, lexical_signals: signals };
+    expect(liveSeoAnalysisSchema.parse(report).lexical_signals).toEqual(signals);
+    expect(liveSeoAnalysisSchema.safeParse({
+      ...report,
+      lexical_signals: { ...signals, visible_word_count: 20_000_001 },
+    }).success).toBe(false);
+    expect(liveSeoAnalysisSchema.safeParse({
+      ...report,
+      lexical_signals: { ...signals, frequent_terms: [{ term: "\u{10428}".repeat(81), count: 1 }] },
+    }).success).toBe(false);
+  });
+
   it("keeps absent optional sections distinct from observed empty sections", () => {
     const live = structuredClone(fixtureData.analysis);
     delete (live as Partial<typeof live>).headings;

@@ -125,6 +125,16 @@ The same local fixtures, caller counts and submission windows produced 11,907 va
 
 Across 39 API container samples, Docker reported 64–77 MiB of memory and 62% peak sampled CPU. Readiness p95 during the larger-HTML window rose from 13 to 79 ms. Python 3.11 and 3.12 each passed 471 tests with one POSIX-only skip. All six default HTTPS browser tests passed, and single live HTTPS audits of Example Domain and W3C returned valid reports through the revised fetcher. Sustained remote-origin load and production ingress remain unverified. [Updated load results](../web/review/product-qualification/parallel-fetch-load.json)
 
+### Large-page text analysis
+
+Profiling the 281,597-byte fixture identified whitespace normalization and two separate token scans as the main analyzer costs. The analyzer now counts tokens once per visible text chunk, normalizes distinct terms and selects the top ten. Long tokens still contribute to the word count. Terms longer than 80 Unicode code points are omitted from the frequency list, and the API and web validator accept lexical counts up to the configurable fetch-size ceiling.
+
+Fifty alternating runs per version produced identical serialized reports on four fixtures. On the 281,597-byte fixture, median analysis time fell from 40.86 to 12.44 ms and traced peak Python allocation fell from 5.27 to 2.59 MB. A 300 KB fixture with 30,000 distinct terms improved from 42.64 to 32.98 ms at the median. The 109-byte Unicode fixture measured 1.20 and 1.26 ms at the median. [Paired analyzer measurements](../web/review/product-qualification/lexical-paired-timing.json)
+
+The repeated local HTTPS run returned 9,547 valid audits and passed all 193 readiness probes. The larger-document window delivered 27.10 audits/s, compared with 26.08 previously. Its readiness p95 was 83.06 ms, compared with 78.59 ms previously. Short-document throughput was lower across all three caller counts on this repeat. A separate audit through the same local HTTPS stack returned HTTP 200, 100,003 visible words, an exact frequency of 100,001 for `solar`, and a valid 80-code-point Unicode term. Python 3.11 and 3.12 each passed 474 tests with one POSIX-only skip. All 91 web unit tests and six default HTTPS browser tests passed. [HTTPS run](../web/review/product-qualification/lexical-load.json)
+
+An in-process diagnostic exercised the FastAPI routes at a fixed 20 large audits/s with a simulated 60 ms fetch. Readiness latency included time lost when the event loop missed a probe's scheduled start. The two baseline windows recorded 3.98 and 5.74 s p95. The two updated windows recorded 138 and 50 ms p95. This diagnostic isolates the analyzer under fixed offered load. HTTPS readiness under sustained load remains an open performance item. [Fixed-rate readiness diagnostic](../web/review/product-qualification/lexical-paired-readiness.json)
+
 ## Visual evidence
 
 - [Desktop landing, 1440px](../web/review/product-qualification/landing-desktop.png)

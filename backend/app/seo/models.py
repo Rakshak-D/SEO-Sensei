@@ -172,17 +172,22 @@ class SocialMetadata(BaseModel):
     twitter_image: Annotated[str, StringConstraints(max_length=2_048)] | None = None
 
 
+MAX_FREQUENT_TERM_LENGTH = 80
+# No lexical count can exceed the maximum configured decoded response size in bytes.
+MAX_LEXICAL_COUNT = 20_000_000
+
+
 class TermFrequency(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    term: Annotated[str, StringConstraints(min_length=1, max_length=80)]
-    count: int = Field(ge=1, le=100_000)
+    term: Annotated[str, StringConstraints(min_length=1, max_length=MAX_FREQUENT_TERM_LENGTH)]
+    count: int = Field(ge=1, le=MAX_LEXICAL_COUNT)
 
 
 class LexicalSignals(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    visible_word_count: int = Field(ge=0, le=1_000_000)
+    visible_word_count: int = Field(ge=0, le=MAX_LEXICAL_COUNT)
     frequent_terms: list[TermFrequency] = Field(default_factory=list, max_length=10)
 
 

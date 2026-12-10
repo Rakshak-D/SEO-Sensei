@@ -11,6 +11,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Iterator
+from heapq import nsmallest
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
@@ -28,6 +29,7 @@ from .models import (
     ImageStatistics,
     LexicalSignals,
     LinkStatistics,
+    MAX_FREQUENT_TERM_LENGTH,
     PageMetadata,
     SEOAnalysis,
     SEOCategory,
@@ -50,6 +52,7 @@ from .rules import (
 
 
 STOP_WORDS = frozenset("a an and are as at be by for from in is it of on or that the this to with your".split())
+LEXICAL_TOKEN_RE = re.compile(r"[\w'-]+")
 MIXED_CONTENT_RE = re.compile(r"(?:src|href|action)\s*=\s*['\"]http://", re.IGNORECASE)
 _HEAD_ELEMENTS = frozenset({"html", "head", "base", "link", "meta", "title", "style", "script", "noscript", "template"})
 _NON_DECLARATION_CONTAINERS = frozenset({"template", "noscript"})
@@ -198,6 +201,33 @@ class _SEOHTMLParser(HTMLParser):
 
 def _text(parts: list[str]) -> str:
     return re.sub(r"\s+", " ", " ".join(parts)).strip()
+
+
+def _lexical_signals(parts: list[str]) -> LexicalSignals:
+    # Parsers separate visible text chunks with whitespace. The token pattern
+    # stops at whitespace, so there is no need to collapse or join the chunks.
+    raw_counts: Counter[str] = Counter()
+    for part in parts:
+        raw_counts.update(LEXICAL_TOKEN_RE.findall(part))
+
+    word_count = 0
+    terms: Counter[str] = Counter()
+    for token, count in raw_counts.items():
+        # A token with a word character contributes one word. Hyphens and
+        # apostrophes alone retain their frequency but contribute no words.
+        if token.strip("'-"):
+            word_count += count
+        term = token.lower()
+        if 3 < len(term) <= MAX_FREQUENT_TERM_LENGTH and term not in STOP_WORDS:
+            terms[term] += count
+
+    return LexicalSignals(
+        visible_word_count=word_count,
+        frequent_terms=[
+            TermFrequency(term=term, count=count)
+            for term, count in nsmallest(10, terms.items(), key=lambda item: (-item[1], item[0]))
+        ],
+    )
 
 
 def _count_phrase(count: int, singular: str, plural: str) -> str:
@@ -410,13 +440,7 @@ def analyze_html(
         charset = document_encoding.name if document_encoding.source is not None else None
     headers = robots_headers or ((fetch.x_robots_tag,) if fetch.x_robots_tag else ())
     robots, robots_evidence, scoped_block = _robots_directives(parser, headers)
-    visible_text = _text(parser.visible_parts)
-    terms = [term.lower() for term in re.findall(r"[\w'-]+", visible_text, flags=re.UNICODE)]
-    term_counts = Counter(term for term in terms if len(term) > 3 and term not in STOP_WORDS)
-    frequent_terms = [
-        TermFrequency(term=term, count=count)
-        for term, count in sorted(term_counts.items(), key=lambda item: (-item[1], item[0]))[:10]
-    ]
+    lexical_signals = _lexical_signals(parser.visible_parts)
 
     final_parts = urlsplit(final_url)
     final_host = (final_parts.hostname or "").lower()
@@ -706,7 +730,7 @@ def analyze_html(
             "Organize headings in a logical sequence without skipping levels.",
         )
     )
-    word_count = len(re.findall(r"\b[\w'-]+\b", visible_text, flags=re.UNICODE))
+    word_count = lexical_signals.visible_word_count
     text_status = (
         CheckStatus.FAIL
         if word_count == 0
@@ -916,6 +940,6 @@ def analyze_html(
         structured_data=structured,
         hreflang=hreflang,
         social_metadata=social,
-        lexical_signals=LexicalSignals(visible_word_count=word_count, frequent_terms=frequent_terms),
+        lexical_signals=lexical_signals,
     )
     return resolve_findings(analysis)

@@ -152,11 +152,13 @@ const socialMetadataSchema = z.object({
   twitter_image: z.string().max(2_048).nullable(),
 });
 
+const maxLexicalCount = 20_000_000;
+
 const lexicalSignalsSchema = z.object({
-  visible_word_count: z.number().int().min(0).max(1_000_000),
+  visible_word_count: z.number().int().min(0).max(maxLexicalCount),
   frequent_terms: z.array(z.object({
     term: z.string().min(1).max(80),
-    count: z.number().int().min(1).max(100_000),
+    count: z.number().int().min(1).max(maxLexicalCount),
   })).max(10),
 });
 

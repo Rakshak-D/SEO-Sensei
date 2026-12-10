@@ -16,10 +16,14 @@ _HOST = "phase2d-load.test"
 _PORT = 8129
 _DOCUMENT = all_pass_document().encode("utf-8")
 _LARGE_DOCUMENT = _DOCUMENT.replace(b"</body>", b"<p>" + b"Site planning details. " * 12_000 + b"</p></body>")
+_LEXICAL_DOCUMENT = (
+    "<html><body><p>" + "Solar " * 100_001 + "x" * 81 + " " + "\U00010428" * 80 + "</p></body></html>"
+).encode("utf-8")
 _FIXTURES = {
     "/audit": (0.06, _DOCUMENT),
     "/large": (0.06, _LARGE_DOCUMENT),
     "/admission": (0.35, _DOCUMENT),
+    "/lexical": (0, _LEXICAL_DOCUMENT),
 }
 
 

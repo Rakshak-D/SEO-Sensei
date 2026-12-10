@@ -5,12 +5,14 @@ from __future__ import annotations
 import asyncio
 import socket
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 
+import httpcore
 import httpx
 import pytest
 
 from backend.app.config import Settings
-from backend.app.security.errors import FetchErrorCode
+from backend.app.security.errors import FetchError, FetchErrorCode
 from backend.app.security.fetcher import SafeFetcher
 from backend.app.security.fetcher import FetchResult
 from backend.app.security.url_policy import classify_ip, resolve_safe_addresses, validate_url
@@ -180,6 +182,146 @@ async def _fetch_from_local(
         fetcher_module.resolve_safe_addresses = original_resolver
         server.close()
         await server.wait_closed()
+
+
+def test_fetches_overlap_and_stay_within_configured_capacity(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scenario() -> None:
+        active = peak = 0
+        ready = asyncio.Event()
+        release = asyncio.Event()
+        expected_address: ContextVar[str] = ContextVar("expected_address")
+
+        async def handler(path: str):
+            nonlocal active, peak
+            active += 1
+            peak = max(peak, active)
+            if active == 2:
+                ready.set()
+            try:
+                await release.wait()
+                return 200, {"Content-Type": "text/html"}, b"<html></html>"
+            finally:
+                active -= 1
+
+        async def resolve_local(url):
+            return (expected_address.get(),)
+
+        dial = httpcore.AnyIOBackend.connect_tcp
+
+        async def dial_local(backend, host, port, **kwargs):
+            assert host == expected_address.get()
+            return await dial(backend, "127.0.0.1", port, **kwargs)
+
+        server = await _serve(handler)
+        monkeypatch.setattr(fetcher_module, "resolve_safe_addresses", resolve_local)
+        monkeypatch.setattr(httpcore.AnyIOBackend, "connect_tcp", dial_local)
+        fetcher = SafeFetcher(settings(MAX_FETCH_CONNECTIONS=2))
+        url = f"http://example.test:{server.sockets[0].getsockname()[1]}/"
+
+        async def fetch(index):
+            expected_address.set(f"93.184.216.{index + 30}")
+            return await fetcher.fetch_url(url)
+
+        tasks = [asyncio.create_task(fetch(index)) for index in range(6)]
+        try:
+            await asyncio.wait_for(ready.wait(), timeout=1)
+            # Leave both responses open while the other callers try to enter.
+            await asyncio.sleep(0.05)
+        finally:
+            release.set()
+            reports = await asyncio.gather(*tasks)
+            await fetcher.aclose()
+            server.close()
+            await server.wait_closed()
+        assert all(report.succeeded for report in reports)
+        assert peak == 2
+
+    run(scenario())
+
+
+def test_cookie_free_keepalive_tracks_validated_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scenario() -> None:
+        first_ip = "93.184.216.34"
+        second_ip = "142.250.190.4"
+        answers = iter([first_ip, first_ip, second_ip])
+        dialed = []
+        requests = []
+
+        async def resolve_test(url):
+            return (next(answers),)
+
+        async def connection(reader, writer):
+            body = b"<html></html>"
+            try:
+                while head := await reader.readuntil(b"\r\n\r\n"):
+                    requests.append(head.lower())
+                    writer.write(
+                        b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n"
+                        b"Content-Length: 13\r\nSet-Cookie: fixture=1; Path=/\r\n\r\n" + body
+                    )
+                    await writer.drain()
+            except asyncio.IncompleteReadError:
+                pass
+            finally:
+                writer.close()
+                await writer.wait_closed()
+
+        dial = httpcore.AnyIOBackend.connect_tcp
+
+        async def dial_test(backend, host, port, **kwargs):
+            dialed.append(host)
+            return await dial(backend, "127.0.0.1", port, **kwargs)
+
+        monkeypatch.setattr(fetcher_module, "resolve_safe_addresses", resolve_test)
+        monkeypatch.setattr(httpcore.AnyIOBackend, "connect_tcp", dial_test)
+        server = await asyncio.start_server(connection, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        fetcher = SafeFetcher(settings(MAX_FETCH_CONNECTIONS=1, MAX_FETCH_KEEPALIVE_CONNECTIONS=1))
+        try:
+            for _ in range(3):
+                assert (await fetcher.fetch_url(f"http://example.test:{port}/")).succeeded
+        finally:
+            await fetcher.aclose()
+            server.close()
+            await server.wait_closed()
+        assert dialed == [first_ip, second_ip]
+        assert len(requests) == 3
+        assert all(f"host: example.test:{port}".encode() in request for request in requests)
+        assert all(b"\r\ncookie:" not in request for request in requests)
+
+    run(scenario())
+
+
+def test_queue_timeout_and_cancelled_waiter_do_not_consume_capacity(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scenario() -> None:
+        resolved = []
+
+        async def resolver(url):
+            resolved.append(url.hostname)
+            raise FetchError(FetchErrorCode.BLOCKED_DESTINATION, "Controlled rejection.")
+
+        monkeypatch.setattr(fetcher_module, "resolve_safe_addresses", resolver)
+        fetcher = SafeFetcher(settings(MAX_FETCH_CONNECTIONS=1, REQUEST_TIMEOUT_SECONDS=0.05))
+        entry = fetcher._available.get_nowait()
+        try:
+            cancelled = asyncio.create_task(fetcher.fetch_url("http://cancelled.test/"))
+            await asyncio.sleep(0)
+            cancelled.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await cancelled
+            result = await fetcher.fetch_url("http://timeout.test/")
+            assert result.error == FetchErrorCode.OVERALL_TIMEOUT
+            assert resolved == []
+        finally:
+            fetcher._available.put_nowait(entry)
+        try:
+            result = await fetcher.fetch_url("http://admitted.test/")
+            assert result.error == FetchErrorCode.BLOCKED_DESTINATION
+            assert resolved == ["admitted.test"]
+        finally:
+            await fetcher.aclose()
+
+    run(scenario())
 
 
 def test_seo_response_headers_preserve_field_boundaries() -> None:
@@ -372,21 +514,19 @@ def test_connection_and_read_timeouts_are_typed(
 
     monkeypatch.setattr(fetcher_module, "resolve_safe_addresses", fake_resolver)
 
-    class TimeoutClient:
-        cookies = httpx.Cookies()
+    async def send_with_timeout(client, request, *, stream):
+        raise timeout_exception
 
-        def build_request(self, method, url):
-            return (method, url)
+    monkeypatch.setattr(httpx.AsyncClient, "send", send_with_timeout)
 
-        async def send(self, request, stream=True):
-            raise timeout_exception
+    async def scenario():
+        fetcher = SafeFetcher(settings(MAX_FETCH_CONNECTIONS=1))
+        try:
+            return await fetcher.fetch_url("http://example.test/")
+        finally:
+            await fetcher.aclose()
 
-        async def aclose(self):
-            pass
-
-    fetcher = SafeFetcher(settings())
-    fetcher._client = TimeoutClient()
-    result = run(fetcher.fetch_url("http://example.test/"))
+    result = run(scenario())
     assert result.error == expected
 
 

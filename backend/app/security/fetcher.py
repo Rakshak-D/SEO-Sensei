@@ -19,7 +19,7 @@ from ..config import Settings
 from ..document_encoding import DocumentEncoding, decode_document
 from ..metrics import Metrics
 from .errors import FetchError, FetchErrorCode
-from .url_policy import resolve_safe_addresses, validate_url
+from .url_policy import ValidatedURL, resolve_safe_addresses, validate_url
 
 
 logger = logging.getLogger("seo_sensei.fetcher")
@@ -53,25 +53,20 @@ class FetchResult:
 class _PinnedNetworkBackend(httpcore.AsyncNetworkBackend):
     """Connect to a prevalidated IP while preserving HTTPX's origin hostname.
 
-    httpcore performs TLS using the request origin, so HTTPS certificate
-    validation/SNI still use the original hostname. Only the TCP destination
-    is replaced with the IP selected by the policy resolver. The fetcher holds
-    a lock for the complete redirect chain, preventing another request from
-    replacing this mapping while a connection is being established.
+    TLS uses the original hostname. Each pool belongs to one leased client
+    and can connect only to its pinned destination.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, host: str, port: int, address: str) -> None:
         self._backend = httpcore.AnyIOBackend()
-        self._pinned: dict[str, str] = {}
-
-    def pin(self, hostname: str, address: str) -> None:
-        self._pinned[hostname] = address
+        self._host = host
+        self._port = port
+        self._address = address
 
     async def connect_tcp(self, host: str, port: int, **kwargs: Any) -> Any:  # type: ignore[override]
-        address = self._pinned.get(host)
-        if address is None:
+        if (host, port) != (self._host, self._port):
             raise httpcore.ConnectError("No validated destination is pinned for this host.")
-        return await self._backend.connect_tcp(address, port, **kwargs)
+        return await self._backend.connect_tcp(self._address, port, **kwargs)
 
     async def connect_unix_socket(self, *args: Any, **kwargs: Any) -> Any:
         raise httpcore.ConnectError("Unix sockets are not supported by the safe fetcher.")
@@ -81,21 +76,30 @@ class _PinnedNetworkBackend(httpcore.AsyncNetworkBackend):
 
 
 class _PinnedTransport(httpx.AsyncBaseTransport):
-    """HTTPX transport backed by a pinned-IP httpcore connection pool."""
+    """The reusable connection belongs to a single validated origin and address."""
 
-    def __init__(self, settings: Settings) -> None:
-        self.network = _PinnedNetworkBackend()
-        ssl_context = ssl.create_default_context()
-        self.pool = httpcore.AsyncConnectionPool(
-            ssl_context=ssl_context,
-            max_connections=settings.max_fetch_connections,
-            max_keepalive_connections=settings.max_fetch_keepalive_connections,
+    def __init__(self, ssl_context: ssl.SSLContext, keepalive: bool) -> None:
+        self._ssl_context = ssl_context
+        self._keepalive = keepalive
+        self._destination: tuple[str, str, int, str] | None = None
+        self._pool: httpcore.AsyncConnectionPool | None = None
+
+    async def pin(self, url: ValidatedURL, address: str) -> None:
+        destination = (url.scheme, url.hostname, url.port, address)
+        if self._destination == destination:
+            return
+        await self.aclose()
+        self._pool = httpcore.AsyncConnectionPool(
+            ssl_context=self._ssl_context,
+            max_connections=1,
+            max_keepalive_connections=int(self._keepalive),
             keepalive_expiry=15.0,
             http1=True,
             http2=False,
             retries=0,
-            network_backend=self.network,
+            network_backend=_PinnedNetworkBackend(url.hostname, url.port, address),
         )
+        self._destination = destination
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         req = httpcore.Request(
@@ -110,8 +114,11 @@ class _PinnedTransport(httpx.AsyncBaseTransport):
             content=request.stream,
             extensions=request.extensions,
         )
+        pool = self._pool
+        if pool is None:
+            raise httpx.ConnectError("No validated destination is pinned for this request.")
         with map_httpcore_exceptions():
-            response = await self.pool.handle_async_request(req)
+            response = await pool.handle_async_request(req)
         return httpx.Response(
             status_code=response.status,
             headers=response.headers,
@@ -121,7 +128,17 @@ class _PinnedTransport(httpx.AsyncBaseTransport):
         )
 
     async def aclose(self) -> None:
-        await self.pool.aclose()
+        pool = self._pool
+        self._pool = None
+        self._destination = None
+        if pool is not None:
+            await pool.aclose()
+
+
+@dataclass(frozen=True)
+class _FetchClient:
+    client: httpx.AsyncClient
+    transport: _PinnedTransport
 
 
 class SafeFetcher:
@@ -130,7 +147,7 @@ class SafeFetcher:
     def __init__(self, settings: Settings, metrics: Metrics | None = None) -> None:
         self.settings = settings
         self._metrics = metrics
-        self._transport = _PinnedTransport(settings)
+        ssl_context = ssl.create_default_context()
         timeout = httpx.Timeout(
             timeout=settings.request_timeout_seconds,
             connect=min(5.0, settings.request_timeout_seconds),
@@ -138,21 +155,30 @@ class SafeFetcher:
             write=settings.request_timeout_seconds,
             pool=settings.request_timeout_seconds,
         )
-        self._client = httpx.AsyncClient(
-            transport=self._transport,
-            timeout=timeout,
-            follow_redirects=False,
-            trust_env=False,
-            headers={
-                "User-Agent": "SEO-Sensei/1.0 (+safe-crawler)",
-                "Accept": "text/html, application/xhtml+xml",
-                "Accept-Language": "en-US,en;q=0.9",
-            },
+        self._clients: list[_FetchClient] = []
+        self._available: asyncio.PriorityQueue[tuple[int, _FetchClient]] = asyncio.PriorityQueue(
+            maxsize=settings.max_fetch_connections
         )
-        self._request_lock = asyncio.Lock()
+        for index in range(settings.max_fetch_connections):
+            transport = _PinnedTransport(ssl_context, keepalive=index < settings.max_fetch_keepalive_connections)
+            client = httpx.AsyncClient(
+                transport=transport,
+                timeout=timeout,
+                follow_redirects=False,
+                trust_env=False,
+                headers={
+                    "User-Agent": "SEO-Sensei/1.0 (+safe-crawler)",
+                    "Accept": "text/html, application/xhtml+xml",
+                    "Accept-Language": "en-US,en;q=0.9",
+                },
+            )
+            self._clients.append(_FetchClient(client, transport))
+        # Use the keep-alive clients first when traffic is below capacity.
+        for available in enumerate(self._clients):
+            self._available.put_nowait(available)
 
     async def aclose(self) -> None:
-        await self._client.aclose()
+        await asyncio.gather(*(entry.client.aclose() for entry in self._clients))
 
     async def fetch_url(self, url: str, request_id: str | None = None) -> FetchResult:
         started = time.perf_counter()
@@ -190,11 +216,17 @@ class SafeFetcher:
         requested_url = validated.url
         deadline = started + self.settings.request_timeout_seconds
 
-        # The lock protects the host->IP mapping used by the custom backend.
-        # This closes the validation-to-connect race for this process: every
-        # new TCP connection uses the already-validated literal address, while
-        # TLS still authenticates the original hostname.
-        async with self._request_lock:
+        try:
+            async with asyncio.timeout(deadline - time.perf_counter()):
+                lease = await self._available.get()
+        except TimeoutError:
+            return self._failure(requested_url, FetchErrorCode.OVERALL_TIMEOUT, started, current.url)
+
+        # The same exclusive client is held from resolution through response
+        # close, including redirects. No other audit can change its pin.
+        _, entry = lease
+        client = entry.client
+        try:
             for redirect_count in range(self.settings.max_redirects + 1):
                 try:
                     remaining = deadline - time.perf_counter()
@@ -208,8 +240,8 @@ class SafeFetcher:
                             redirects,
                         )
                     addresses = await asyncio.wait_for(resolve_safe_addresses(current), timeout=remaining)
-                    self._transport.network.pin(current.hostname, addresses[0])
-                    self._client.cookies.clear()
+                    await entry.transport.pin(current, addresses[0])
+                    client.cookies.clear()
                     remaining = deadline - time.perf_counter()
                     if remaining <= 0:
                         return self._failure(
@@ -220,8 +252,8 @@ class SafeFetcher:
                             redirect_count,
                             redirects,
                         )
-                    request = self._client.build_request("GET", current.url)
-                    response = await asyncio.wait_for(self._client.send(request, stream=True), timeout=remaining)
+                    request = client.build_request("GET", current.url)
+                    response = await asyncio.wait_for(client.send(request, stream=True), timeout=remaining)
                 except FetchError as exc:
                     return self._failure(requested_url, exc.code, started, current.url, redirect_count, redirects)
                 except asyncio.TimeoutError:
@@ -419,9 +451,11 @@ class SafeFetcher:
                     )
                 finally:
                     await response.aclose()
-                    self._client.cookies.clear()
 
             return self._failure(requested_url, FetchErrorCode.UNEXPECTED_FETCH_ERROR, started, request_id=request_id)
+        finally:
+            client.cookies.clear()
+            self._available.put_nowait(lease)
 
     async def _read_bounded(self, response: httpx.Response, timeout: float) -> bytes:
         try:

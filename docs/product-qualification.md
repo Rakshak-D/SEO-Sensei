@@ -75,7 +75,7 @@ React validates the guest or operator response before creating its in-memory rep
 | Medium | Dead keyword input and future module entries created false affordances. | Removed them. The retained controls navigate to supported routes or invoke real operations. |
 | Medium | Header and footer explanations inferred absence from missing inspection data. | Report that those areas are outside the checks. |
 | Open | HTML parser fidelity. | Source parsing has documented limits on malformed and client-rendered documents. Version 1.4 adds HTML and HTTP canonical evidence. Version 1.5 adds bounded encoding selection and byte-replacement evidence. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
-| Open | Fetch throughput plateaus under concurrent audits. | The shared SafeFetcher holds a request lock across DNS pinning, the fetch and redirects. In the local sustained run, moving from one to eight callers raised p95 audit latency from 69 to 539 ms while throughput stayed near 15 audits/s. Per-hop destination validation and cookie isolation are requirements for any concurrency change. |
+| Resolved locally | A single fetch lock serialized concurrent audits. | SafeFetcher now leases one exclusive client per audit, up to the existing connection limit. Each revalidated origin and address controls its own reusable connection. Eight local callers reached 85.80 audits/s at 101 ms p95. |
 | Open | SSRF and resource behavior in hosted infrastructure. | Existing per-hop validation, private-address rejection, DNS pinning and budgets are covered by local fixtures. Deployment-specific egress, proxies and load require a staged environment. |
 
 ## Verification
@@ -108,7 +108,22 @@ The Windows Docker Desktop run completed 2,891 authenticated HTTPS audits over f
 | 5,590 B | 8 | 90 s | 15.31 | 538.83 ms | 531.66 ms |
 | 281,597 B | 4 | 30 s | 11.84 | 349.82 ms | 323.28 ms |
 
-Fetch timing includes waiting for the shared request lock. The eight-caller run concentrated almost all of its added latency in that interval. The larger HTML fixture returned approximately 16.6 KB per report. Across 39 API container samples, Docker reported 64–76 MiB in use and a peak sampled CPU reading of 31%. The local Docker engine had 12 virtual CPUs and 7.58 GiB of memory. Remote origin TLS, hosted DNS, deployed ingress and external providers remain unverified. [Raw load results](../web/review/product-qualification/local-load.json) · [Reproduction command](development.md#local-sustained-load-check)
+The baseline fetch timing included waiting for the shared request lock. The eight-caller run concentrated almost all of its added latency in that interval. The larger HTML fixture returned approximately 16.6 KB per report. Across 39 API container samples, Docker reported 64–76 MiB in use and a peak sampled CPU reading of 31%. The local Docker engine had 12 virtual CPUs and 7.58 GiB of memory. [Baseline load results](../web/review/product-qualification/local-load.json) · [Reproduction command](development.md#local-sustained-load-check)
+
+### Concurrent fetch clients
+
+The updated fetcher holds one bounded client for the full audit, including redirect validation and response cleanup. Connections are reused only for the same scheme, hostname, port and validated address. Cookie state is cleared between hops and callers. Waiting for a client counts against the request deadline. Regression tests cover independent pins for concurrent calls to the same origin, a fresh connection after a DNS address change, cookie isolation and cancellation while queued. [Transport and request limits](security.md#ssrf-and-dnsip-validation)
+
+The same local fixtures, caller counts and submission windows produced 11,907 valid audits and 193 successful readiness probes. The guest burst again admitted two visitors, limited two and accepted a retry. The benchmark overlay raised the authenticated limit to accommodate the higher request rate. The baseline stayed below its lower test limit and recorded zero rate-limit errors.
+
+| HTML size | Callers | Baseline audits/s | Updated audits/s | Baseline audit p95 | Updated audit p95 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,590 B | 1 | 14.79 | 14.76 | 69.39 ms | 68.94 ms |
+| 5,590 B | 4 | 15.35 | 52.79 | 264.61 ms | 78.80 ms |
+| 5,590 B | 8 | 15.31 | 85.80 | 538.83 ms | 100.94 ms |
+| 281,597 B | 4 | 11.84 | 26.08 | 349.82 ms | 163.61 ms |
+
+Across 39 API container samples, Docker reported 64–77 MiB of memory and 62% peak sampled CPU. Readiness p95 during the larger-HTML window rose from 13 to 79 ms. Python 3.11 and 3.12 each passed 471 tests with one POSIX-only skip. All six default HTTPS browser tests passed, and single live HTTPS audits of Example Domain and W3C returned valid reports through the revised fetcher. Sustained remote-origin load and production ingress remain unverified. [Updated load results](../web/review/product-qualification/parallel-fetch-load.json)
 
 ## Visual evidence
 

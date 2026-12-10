@@ -173,8 +173,12 @@ optional-origin permission prompt. The CI runner installs Caddy's generated
 root only into its disposable trust stores; TLS validation remains enabled.
 The API container has no published port, its fetcher is replaced only by the
 existing controlled fixture transport, and Gemini credentials are absent. The
-job uses Xvfb and `xdotool` for the isolated toolbar and permission-prompt
-inputs, then uploads sanitized screenshots without traces or credentials.
+job uses Xvfb and `xdotool` for the toolbar, permission prompt and native
+keyboard activation in the popup. Recovery scenarios wait for the reopened
+popup to load settings and focus Analyze before sending the key. They verify a
+manual retry after a controlled rate-limit response and a successful HTTPS
+audit after restoring a valid token. The job uploads sanitized screenshots
+without traces or credentials.
 Each test closes and removes only the uniquely created browser profile. CI's
 temporary extension copy is discarded with its runner; the local PowerShell
 command leaves its generated extension copy under `$runtimeRoot` for inspection.

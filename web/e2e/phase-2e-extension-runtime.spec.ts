@@ -63,6 +63,7 @@ class ActionPopup {
     private readonly browserSession: Awaited<ReturnType<NonNullable<ReturnType<BrowserContext["browser"]>>["newBrowserCDPSession"]>>,
     private readonly sessionId: string,
     private readonly targetId: string,
+    private readonly activeTabTitle: string,
     private readonly onAuthorizedOrigin?: (origin: string) => void,
   ) {
     browserSession.on("Target.receivedMessageFromTarget", (event: CdpEvent) => {
@@ -246,6 +247,26 @@ class ActionPopup {
     const modifiers = key === "Shift+Tab" ? 8 : 0;
     await this.send("Input.dispatchKeyEvent", { type: "keyDown", key: normalized, code, windowsVirtualKeyCode: virtualCode, modifiers });
     await this.send("Input.dispatchKeyEvent", { type: "keyUp", key: normalized, code, windowsVirtualKeyCode: virtualCode, modifiers });
+  }
+
+  async activateAnalyze(key: "Return" | "space" = "Return"): Promise<void> {
+    const button = this.getByRole("button", { name: /Analyze current page/ });
+    await expectPopupEnabled(this, button);
+    await button.focus();
+    await expect.poll(() => this.evaluate(() =>
+      document.activeElement?.id === "analyzeBtn" && document.hasFocus(),
+    )).toBe(true);
+    pressNativeBrowserKey(this.activeTabTitle, key);
+  }
+
+  async submitAnalysis(step: string, key?: "Return" | "space"): Promise<RuntimeResponse> {
+    return test.step(step, async () => {
+      const [response] = await Promise.all([
+        this.waitForResponse((response) => new URL(response.url()).pathname === apiPath),
+        this.activateAnalyze(key),
+      ]);
+      return response;
+    });
   }
 
   waitForResponse(predicate: (response: RuntimeResponse) => boolean): Promise<RuntimeResponse> {
@@ -559,7 +580,7 @@ async function openActionPopup(
     `The toolbar click did not open the extension popup. Window=${windowX},${windowY} ${width}px wide; action pinned=${actionSettings.isOnToolbar}; screenshot=${toolbarScreenshot}; observed targets=${JSON.stringify(observedTargets)}`,
   ).not.toBe("");
   const { sessionId } = await browserSession.send("Target.attachToTarget", { targetId, flatten: false });
-  const popup = new ActionPopup(browserSession, sessionId, targetId, onAuthorizedOrigin);
+  const popup = new ActionPopup(browserSession, sessionId, targetId, activeTitle, onAuthorizedOrigin);
   await popup.send("Runtime.enable");
   await popup.send("Page.enable");
   await popup.send("Network.enable", { maxPostDataSize: 4096 });
@@ -788,11 +809,8 @@ test("requests optional API permission from a native Analyze gesture in the real
     expect(await options.evaluate(async (pattern) => chrome.permissions.contains({ origins: [pattern] }), permittedPattern)).toBe(false);
 
     popup = await openActionPopup(context, options, activeTab);
-    const analyzeButton = popup.getByRole("button", { name: /Analyze current page/ });
-    await expectPopupEnabled(popup, analyzeButton);
-    await analyzeButton.focus();
     expect(await popup.requestsTo(apiPath)).toBe(0);
-    pressNativeBrowserKey("Controlled active tab", "Return");
+    await popup.activateAnalyze();
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 450));
 
     const promptScreenshot = join(evidenceDirectory, "extension-popup-origin-permission-prompt.png");
@@ -809,12 +827,7 @@ test("requests optional API permission from a native Analyze gesture in the real
     await popup.close();
 
     popup = await openActionPopup(context, options, activeTab);
-    const responsePromise = popup.waitForResponse((response) => new URL(response.url()).pathname === apiPath);
-    const reopenedAnalyzeButton = popup.getByRole("button", { name: /Analyze current page/ });
-    await expectPopupEnabled(popup, reopenedAnalyzeButton);
-    await reopenedAnalyzeButton.focus();
-    pressNativeBrowserKey("Controlled active tab", "Return");
-    const response = await responsePromise;
+    const response = await popup.submitAnalysis("Analyze after granting origin permission");
     expect(response.status()).toBe(200);
     expect(await popup.requestsTo(apiPath)).toBe(1);
     await expectPopupText(popup, "#statusText", "Analysis complete.");
@@ -1033,10 +1046,7 @@ test("uses real optional origin permission and exercises authenticated API-backe
       error: { code: "rate_limited", message: "Try again after the current limit window.", request_id: rateLimitedRequestId },
     };
     await popup.mockResponse(apiPath, 429, JSON.stringify(rateLimitPayload), rateLimitedRequestId, 37);
-    const rateLimitedResponsePromise = popup.waitForResponse((response) => new URL(response.url()).pathname === apiPath);
-    await analyzeButton.focus();
-    pressNativeBrowserKey("Controlled active tab", "space");
-    const rateLimitedResponse = await rateLimitedResponsePromise;
+    const rateLimitedResponse = await popup.submitAnalysis("Display the rate-limit response", "space");
     expect(rateLimitedResponse.status()).toBe(429);
     expect(rateLimitedResponse.header("retry-after")).toBe("37");
     await expectPopupText(popup, "#errorMessage", "Try again after the current limit window.");
@@ -1045,6 +1055,11 @@ test("uses real optional origin permission and exercises authenticated API-backe
     await expectPopupEnabled(popup, analyzeButton);
     await popup.screenshot({ path: join(evidenceDirectory, "extension-rate-limited.png"), scrollTo: "#errorPanel" });
     await popup.clearMockResponses();
+    const requestsBeforeRetry = popup.requestsTo(apiPath);
+    const retriedResponse = await popup.submitAnalysis("Retry manually after the controlled rate limit");
+    expect(retriedResponse.status()).toBe(200);
+    expect(popup.requestsTo(apiPath)).toBe(requestsBeforeRetry + 1);
+    await expectPopupText(popup, "#statusText", "Analysis complete.");
 
     await popup.close();
     await options.evaluate(async () => {
@@ -1052,10 +1067,8 @@ test("uses real optional origin permission and exercises authenticated API-backe
       await chrome.storage.local.set({ seoSenseiApiConfig: { baseUrl: config.baseUrl } });
     });
     const missingTokenPopup = await openActionPopup(context, options, activeTab, (origin) => authorizationOrigins.push(origin));
-    const missingTokenButton = missingTokenPopup.getByRole("button", { name: /Analyze current page/ });
     const analysisRequestsBeforeMissingToken = missingTokenPopup.requestsTo(apiPath);
-    await missingTokenButton.focus();
-    pressNativeBrowserKey("Controlled active tab", "Return");
+    await missingTokenPopup.activateAnalyze();
     await expectPopupText(missingTokenPopup, "#errorTitle", "API configuration needed");
     await expectPopupText(missingTokenPopup, "#errorMessage", "Configure the API access token in extension settings.");
     expect(missingTokenPopup.requestsTo(apiPath)).toBe(analysisRequestsBeforeMissingToken);
@@ -1067,9 +1080,7 @@ test("uses real optional origin permission and exercises authenticated API-backe
     await activeTab.bringToFront();
     const wrongTokenPopup = await openActionPopup(context, options, activeTab, (origin) => authorizationOrigins.push(origin));
     const wrongTokenButton = wrongTokenPopup.getByRole("button", { name: /Analyze current page/ });
-    const wrongTokenResponsePromise = wrongTokenPopup.waitForResponse((response) => new URL(response.url()).pathname === apiPath);
-    await wrongTokenButton.click();
-    const wrongTokenResponse = await wrongTokenResponsePromise;
+    const wrongTokenResponse = await wrongTokenPopup.submitAnalysis("Request an audit with the invalid token");
     expect(wrongTokenResponse.status()).toBe(401);
     await expectPopupText(wrongTokenPopup, "#errorTitle", "API configuration needed");
     await expectPopupText(wrongTokenPopup, "#errorMessage", /username or password|invalid/i);
@@ -1080,15 +1091,21 @@ test("uses real optional origin permission and exercises authenticated API-backe
 
     await wrongTokenPopup.close();
     await saveConfiguration(options, apiOrigin, apiToken);
+    const recoveredPopup = await openActionPopup(context, options, activeTab, (origin) => authorizationOrigins.push(origin));
+    const recoveredResponse = await recoveredPopup.submitAnalysis("Analyze after restoring the valid token");
+    expect(recoveredResponse.status()).toBe(200);
+    await expectPopupText(recoveredPopup, "#statusText", "Analysis complete.");
+    await expectPopupHidden(recoveredPopup, "#errorPanel");
+    await recoveredPopup.screenshot({ path: join(evidenceDirectory, "extension-restored-token.png"), scrollTo: "#scoreValue" });
+    await recoveredPopup.close();
+
     const blockedTab = await context.newPage();
     await blockedTab.route("https://blocked.test/**", (route) =>
       route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Blocked test tab</title>" }),
     );
     await blockedTab.goto("https://blocked.test/private");
     const blockedPopup = await openActionPopup(context, options, blockedTab, (origin) => authorizationOrigins.push(origin));
-    const blockedResponsePromise = blockedPopup.waitForResponse((response) => new URL(response.url()).pathname === apiPath);
-    await blockedPopup.getByRole("button", { name: /Analyze current page/ }).click();
-    const blockedResponse = await blockedResponsePromise;
+    const blockedResponse = await blockedPopup.submitAnalysis("Display the blocked-destination response");
     expect(blockedResponse.status()).toBe(422);
     const blockedBody = await blockedResponse.json() as { error: { code: string; message: string; request_id: string } };
     expect(blockedBody.error.code).toBe("destination_blocked");
@@ -1108,9 +1125,7 @@ test("uses real optional origin permission and exercises authenticated API-backe
     );
     await unavailableTab.goto("https://phase2d.test/pages/unavailable");
     const unavailablePopup = await openActionPopup(context, options, unavailableTab, (origin) => authorizationOrigins.push(origin));
-    const unavailableResponsePromise = unavailablePopup.waitForResponse((response) => new URL(response.url()).pathname === apiPath);
-    await unavailablePopup.getByRole("button", { name: /Analyze current page/ }).click();
-    const unavailableResponse = await unavailableResponsePromise;
+    const unavailableResponse = await unavailablePopup.submitAnalysis("Display the unavailable-page response");
     expect(unavailableResponse.status()).toBe(502);
     const unavailableBody = await unavailableResponse.json() as { error: { code: string; message: string } };
     expect(unavailableBody.error.code).toBe("resource_unavailable");
@@ -1185,10 +1200,8 @@ test("uses real optional origin permission and exercises authenticated API-backe
 
     const malformedPopup = await openActionPopup(context, options, unavailableTab, (origin) => authorizationOrigins.push(origin));
     await malformedPopup.mockResponse(apiPath, 200, "not-json", "extension-malformed-json");
-    const malformedResponsePromise = malformedPopup.waitForResponse((response) => new URL(response.url()).pathname === apiPath);
     const malformedButton = malformedPopup.getByRole("button", { name: /Analyze current page/ });
-    await malformedButton.click();
-    expect((await malformedResponsePromise).status()).toBe(200);
+    expect((await malformedPopup.submitAnalysis("Handle malformed JSON")).status()).toBe(200);
     await expectPopupText(malformedPopup, "#errorMessage", "The API returned an invalid JSON response.");
     await expectPopupHidden(malformedPopup, "#results");
     await expectPopupEnabled(malformedPopup, malformedButton);
@@ -1196,10 +1209,8 @@ test("uses real optional origin permission and exercises authenticated API-backe
 
     const malformedShapePopup = await openActionPopup(context, options, unavailableTab, (origin) => authorizationOrigins.push(origin));
     await malformedShapePopup.mockResponse(apiPath, 200, JSON.stringify({ final_url: "https://phase2d.test/" }), "extension-malformed-shape");
-    const malformedShapeResponsePromise = malformedShapePopup.waitForResponse((response) => new URL(response.url()).pathname === apiPath);
     const malformedShapeButton = malformedShapePopup.getByRole("button", { name: /Analyze current page/ });
-    await malformedShapeButton.click();
-    expect((await malformedShapeResponsePromise).status()).toBe(200);
+    expect((await malformedShapePopup.submitAnalysis("Handle an invalid analysis payload")).status()).toBe(200);
     await expectPopupText(malformedShapePopup, "#errorMessage", "The API returned an invalid analysis response.");
     await expectPopupHidden(malformedShapePopup, "#results");
     await expectPopupEnabled(malformedShapePopup, malformedShapeButton);
@@ -1211,9 +1222,7 @@ test("uses real optional origin permission and exercises authenticated API-backe
       metadata: { ...result.metadata, title: "<img src=x onerror=alert(1)>" },
     };
     await hostilePopup.mockResponse(apiPath, 200, JSON.stringify(hostileResult), "extension-hostile-title");
-    const hostileResponsePromise = hostilePopup.waitForResponse((response) => new URL(response.url()).pathname === apiPath);
-    await hostilePopup.getByRole("button", { name: /Analyze current page/ }).click();
-    expect((await hostileResponsePromise).status()).toBe(200);
+    expect((await hostilePopup.submitAnalysis("Display untrusted title text safely")).status()).toBe(200);
     await expectPopupText(hostilePopup, "#pageTitle", "<img src=x onerror=alert(1)>");
     expect(await hostilePopup.evaluate(() => document.querySelectorAll("#pageTitle img").length)).toBe(0);
     await hostilePopup.screenshot({ path: join(evidenceDirectory, "extension-hostile-text-safe.png"), scrollTo: "#pageTitle" });
@@ -1222,7 +1231,7 @@ test("uses real optional origin permission and exercises authenticated API-backe
 
     const unsupportedPopup = await openActionPopup(context, options, options, (origin) => authorizationOrigins.push(origin));
     const unsupportedRequestsBefore = unsupportedPopup.requestsTo(apiPath);
-    await unsupportedPopup.getByRole("button", { name: /Analyze current page/ }).click();
+    await unsupportedPopup.activateAnalyze();
     await expectPopupText(unsupportedPopup, "#errorMessage", "Only ordinary HTTP and HTTPS pages can be analyzed.");
     expect(unsupportedPopup.requestsTo(apiPath)).toBe(unsupportedRequestsBefore);
     await expectPopupHidden(unsupportedPopup, "#results");

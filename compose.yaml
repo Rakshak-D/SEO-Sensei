@@ -97,6 +97,8 @@ networks:
     ipam:
       config:
         - subnet: 172.30.0.0/24
+          # Keep dynamic addresses separate from Caddy's trusted 172.30.0.2.
+          ip_range: 172.30.0.128/25
 
 volumes:
   caddy_data:

@@ -156,9 +156,11 @@ a separately reviewed shared coordination system. The normal Compose
 configuration does not enable guest audits. Public enablement remains blocked
 until the deployment topology and capacity have been reviewed.
 
-The current Caddyfile does not forward `/api/guest/v1/*` on the application
-host. The backend contract is therefore not reachable through the hosted web
-application until a separately reviewed same-origin ingress route is added.
+The shipped Caddyfile forwards `/api/guest/v1/session` and
+`/api/guest/v1/analyse-url` on the application host with request body ceilings
+of 1 KB and 4 KB respectively. Both routes set `Cache-Control: no-store`.
+Other guest paths on the application host and the entire guest namespace on
+the extension API host return 404.
 
 ### Turnstile and cost boundary
 
@@ -204,6 +206,7 @@ Production Compose places Caddy at the public boundary. FastAPI accepts
 `X-Forwarded-For`, `X-Forwarded-Proto`, and `X-Forwarded-Host` only when the
 immediate peer belongs to `TRUSTED_PROXY_NETWORKS`. The supplied deployment
 configuration trusts only Caddy's static private address (`172.30.0.2/32`).
+The Docker network allocates dynamic container addresses outside that address.
 Direct clients and untrusted peers cannot spoof client IP or HTTPS state through
 forwarded headers. The rate limiter continues to combine the bearer-token
 fingerprint with the verified client IP and remains process-local.

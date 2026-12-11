@@ -155,6 +155,7 @@ test("authenticated HTTPS analysis, live reports, budget errors, session recover
 test("Caddy serves SPA paths and isolates browser auth from the extension API domain", async ({ page }) => {
   const appFallback = await page.goto("/reports/direct/history");
   expect(appFallback?.status()).toBe(200);
+  expect(appFallback?.headers()["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");
   await expect(page.locator("#root")).toBeVisible();
 
   const extensionOrigin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
@@ -171,6 +172,7 @@ test("Caddy serves SPA paths and isolates browser auth from the extension API do
     const response = await page.goto(`${apiDomain}${path}`);
     expect(response).not.toBeNull();
     expect(response!.status(), path).toBe(404);
+    expect(response!.headers()["x-content-type-options"], path).toBe("nosniff");
     expect(response!.headers()["access-control-allow-origin"], path).toBeUndefined();
   }
 

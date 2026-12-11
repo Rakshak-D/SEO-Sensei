@@ -78,7 +78,10 @@ jobs:
       - name: Validate local HTTPS Caddy configuration
         run: >-
           docker run --rm
-          -v "${{ github.workspace }}/Caddyfile.integration:/etc/caddy/Caddyfile:ro"
+          -e APP_DOMAIN=seo-sensei.localhost:8443
+          -e API_DOMAIN=seo-sensei-api.localhost:8443
+          -e ACME_EMAIL=integration@example.invalid
+          -v "${{ github.workspace }}/Caddyfile:/etc/caddy/Caddyfile:ro"
           caddy:2.10.2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Build API image
         run: docker build --file Dockerfile.api --tag seo-sensei-api:ci .

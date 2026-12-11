@@ -78,32 +78,22 @@ def test_caddy_routes_the_spa_and_browser_api_separately_without_credentials() -
 
 
 def test_caddy_guest_ingress_is_same_origin_scoped_and_turnstile_csp_is_narrow() -> None:
-    for name in ("Caddyfile", "Caddyfile.integration"):
-        caddy = text(name)
-        assert "@guest_session path /api/guest/v1/session" in caddy
-        assert "@guest_analysis path /api/guest/v1/analyse-url" in caddy
-        assert caddy.count("https://challenges.cloudflare.com") == 2
-        assert "frame-src https://challenges.cloudflare.com" in caddy
-        assert "script-src 'self' https://challenges.cloudflare.com" in caddy
-        assert "unsafe-inline" not in caddy
-        assert "unsafe-eval" not in caddy
-        api_site = (
-            caddy[caddy.index("{$API_DOMAIN}") :]
-            if name == "Caddyfile"
-            else caddy[caddy.index("https://seo-sensei-api.localhost") :]
-        )
-        guest_deny = api_site.index("@guest_api path /api/guest/v1 /api/guest/v1/*")
-        browser_match = api_site.index("@browser_api", guest_deny)
-        guest_block = api_site[guest_deny:browser_match]
-        assert 'respond "Not found." 404' in guest_block
-        assert "reverse_proxy" not in guest_block
-        app_site = (
-            caddy[: caddy.index("{$API_DOMAIN}")]
-            if name == "Caddyfile"
-            else caddy[: caddy.index("https://seo-sensei-api.localhost")]
-        )
-        assert app_site.count('header Cache-Control "no-store"') >= 2
-        assert "max_size 4KB" in app_site
+    caddy = text("Caddyfile")
+    app_site, api_site = caddy.split("{$API_DOMAIN}", 1)
+    assert "@guest_session path /api/guest/v1/session" in app_site
+    assert "@guest_analysis path /api/guest/v1/analyse-url" in app_site
+    assert app_site.count("https://challenges.cloudflare.com") == 2
+    assert "frame-src https://challenges.cloudflare.com" in app_site
+    assert "script-src 'self' https://challenges.cloudflare.com" in app_site
+    assert "unsafe-inline" not in caddy
+    assert "unsafe-eval" not in caddy
+    guest_deny = api_site.index("@guest_api path /api/guest/v1 /api/guest/v1/*")
+    browser_match = api_site.index("@browser_api", guest_deny)
+    guest_block = api_site[guest_deny:browser_match]
+    assert 'respond "Not found." 404' in guest_block
+    assert "reverse_proxy" not in guest_block
+    assert app_site.count('header Cache-Control "no-store"') >= 2
+    assert "max_size 4KB" in app_site
 
 
 def test_browser_session_namespace_is_private_on_the_api_host() -> None:
@@ -113,6 +103,14 @@ def test_browser_session_namespace_is_private_on_the_api_host() -> None:
     deny_handler = api_site.index('respond "Not found." 404', deny)
     upstream = api_site.index("reverse_proxy api:8000", deny)
     assert deny < deny_handler < upstream
+
+
+def test_production_caddy_address_is_outside_the_dynamic_network_pool() -> None:
+    compose = text("compose.yaml")
+    assert "ipv4_address: 172.30.0.2" in compose
+    assert "TRUSTED_PROXY_NETWORKS: 172.30.0.2/32" in compose
+    assert "subnet: 172.30.0.0/24" in compose
+    assert "ip_range: 172.30.0.128/25" in compose
 
 
 def test_browser_auth_is_opt_in_and_uses_an_external_read_only_account_file() -> None:
@@ -127,7 +125,6 @@ def test_browser_auth_is_opt_in_and_uses_an_external_read_only_account_file() ->
 
 def test_local_https_harness_is_loopback_only_and_uses_a_fake_fetcher() -> None:
     compose = text("compose.integration.yaml")
-    caddy = text("Caddyfile.integration")
     dockerignore = text(".dockerignore")
     assert '"127.0.0.1:8443:8443"' in compose
     assert "PHASE2D_TEST_PASSWORD" in compose
@@ -135,7 +132,10 @@ def test_local_https_harness_is_loopback_only_and_uses_a_fake_fetcher() -> None:
     assert "172.31.0.2/32" in compose
     assert "ipv4_address: 172.31.0.3" in compose.split("  caddy:", 1)[0]
     assert "ipv4_address: 172.31.0.2" in compose.split("  caddy:", 1)[1]
-    assert "tls internal" in caddy
+    assert "APP_DOMAIN: seo-sensei.localhost:8443" in compose
+    assert "API_DOMAIN: seo-sensei-api.localhost:8443" in compose
+    assert ":/etc/caddy/Caddyfile" not in compose
+    assert "COPY Caddyfile /etc/caddy/Caddyfile" in text("Dockerfile.web")
     assert "ControlledSafeFetcher" in text("tests/integration/phase2d_server.py")
     assert "\ntests\n" in f"\n{dockerignore}"
 

@@ -1,5 +1,13 @@
 # SEO Sensei product qualification
 
+## Production Compose and ingress follow-up
+
+A fresh production-mode Compose run failed because Docker assigned Caddy's fixed address, `172.30.0.2`, to the API before Caddy started. An API-first replay confirmed the address and reproduced Caddy's startup error. The Compose network now allocates dynamic addresses from `172.30.0.128/25`. The API still trusts only Caddy's fixed address. Existing installations need a scheduled network recreation that preserves Caddy's volumes. [Deployment guide](deployment.md)
+
+The same startup sequence then assigned `172.30.0.129` to the API and `172.30.0.2` to Caddy. The API, dashboard and Caddy all became healthy. Only Caddy published a port, which the disposable test bound to loopback. HTTPS returned 200 for the app, liveness and readiness, and 404 for guest sessions on both hosts with guests disabled. A bearer-authenticated audit fetched Example Domain through the production transport and returned 23 checks with score 70. The local project and test volumes were removed.
+
+The Windows HTTPS browser harness and CI validation now use the Caddyfile shipped in the web image. All six browser tests passed with the local test accounts and controlled responses, including the enabled guest journey, app-domain HSTS, extension API isolation and API-domain response headers. Both hostname configurations passed Caddy validation. The local run used Caddy's disposable local CA. Public DNS, public certificate issuance, hosted ingress and live Turnstile remain open. [HTTPS verification command](development.md#authenticated-https-integration-test)
+
 ## Scoring 1.6 follow-up
 
 Inert HTML template fragments previously polluted page-level observations. A template could add an extra title, introduce a false `noindex` finding, or change the heading, link, image and structured-data evidence. Those observations now skip template fragments. The canonical check can still report a declaration inside a template as excluded evidence. The report contract stays compatible with historical audits, and comparisons require a matching scoring version. [Scoring rules](seo-scoring.md)

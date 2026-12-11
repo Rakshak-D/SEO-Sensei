@@ -66,6 +66,13 @@ adds loopback-only API and dashboard ports and disables Caddy for local HTTP
 development. Do not use that overlay as a public deployment. The dashboard
 container has no public ingress in the production Compose topology.
 
+Caddy uses the fixed address `172.30.0.2`, which is the API's only trusted
+proxy in this topology. API and dashboard addresses are allocated from
+`172.30.0.128/25`. If upgrading an existing stack with the older network
+allocation, schedule a stop and recreate the Compose network using
+`docker compose down` followed by the normal startup command. Keep both
+Caddy volumes by omitting `--volumes`.
+
 When `APP_DOMAIN` and `API_DOMAIN` resolve to the host, Caddy automatically
 obtains certificates through ACME and redirects HTTP to HTTPS. `APP_DOMAIN`
 serves the static React application; `API_DOMAIN` remains the extension API
@@ -106,11 +113,12 @@ confirmation variable is an operator attestation only. Verify the actual
 runtime has exactly one API worker and one replica before setting it; the
 application cannot inspect the container orchestrator's replica count. If the
 single-process topology cannot be verified, leave `GUEST_AUDITS_ENABLED=false`
-or introduce a separately reviewed shared coordination system. This milestone
-does not authorize guest production enablement or deployment. The current
-Caddyfile does not forward `/api/guest/v1/*` on the application host, so a
-same-origin hosted guest flow also requires a separately reviewed ingress
-change before it can be reached through the existing website.
+or introduce a separately reviewed shared coordination system. The shipped
+Caddyfile forwards the guest session and audit endpoints on the application
+host and returns 404 for the guest namespace on the extension API host. The
+application mounts the endpoints only when guest audits are enabled. Verify the
+deployment hostnames and complete the production Turnstile and capacity checks
+before enabling public traffic.
 
 ## Health and resources
 

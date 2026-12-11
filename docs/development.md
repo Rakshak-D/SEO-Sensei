@@ -76,10 +76,12 @@ with `design/seo-sensei/fixtures/`.
 
 ## Authenticated HTTPS integration test
 
-The local integration stack uses the built React assets, Caddy, and the real
-FastAPI application. A test-only transport returns controlled HTML directly to
-the existing analyzer; it performs no DNS lookup, website request, or Gemini
-call, and does not relax production URL policy. A disposable Argon2id account
+The local integration stack uses the built React assets, the Caddyfile shipped
+in the web image, and the real FastAPI application. The two `.localhost`
+hostnames use the disposable Caddy certificate authority. A test-only
+transport returns controlled HTML directly to the existing analyzer without
+DNS lookups, website requests, Gemini calls, or changes to production URL
+policy. A disposable Argon2id account
 is generated in the API container's temporary filesystem from a random test
 password. The test API runs as the image's non-root service user. No account
 file or credential is written into the repository or image.

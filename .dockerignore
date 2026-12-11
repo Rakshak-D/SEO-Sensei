@@ -35,3 +35,8 @@ web/src/test
 **/*.key
 **/*browser-users*.json
 **/*accounts*.json
+
+# Local test outputs and interpreter diagnostics
+web/test-results-*
+web/.playwright-cli
+.coverage.*

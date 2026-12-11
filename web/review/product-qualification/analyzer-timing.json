@@ -1,8 +1,0 @@
-{
-  "fixture": "tests/fixtures/basic.html",
-  "characters": 416,
-  "iterations": 300,
-  "median_ms": 1.067,
-  "p95_ms": 1.612,
-  "trace_peak_bytes": 93785
-}

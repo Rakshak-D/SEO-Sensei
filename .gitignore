@@ -103,3 +103,16 @@ web_modules
 !.yarn/versions
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Disposable project evidence and local HTTPS harness state
+/web/review/
+/design/seo-sensei/screenshots/*
+/design/seo-sensei/phase-1b/screenshots/*
+/design/seo-sensei/phase-1c/screenshots/
+/tests/integration/.seo-sensei-phase2d-*/
+.coverage.*
+!/design/seo-sensei/screenshots/signal-room-desktop-overview.jpg
+!/design/seo-sensei/screenshots/audit-press-desktop-overview.jpg
+!/design/seo-sensei/screenshots/field-notes-desktop-overview.jpg
+!/design/seo-sensei/phase-1b/screenshots/evidence-ledger-desktop-overview.png
+!/design/seo-sensei/phase-1b/screenshots/trace-studio-desktop-overview.png

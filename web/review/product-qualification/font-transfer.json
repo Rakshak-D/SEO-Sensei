@@ -1,0 +1,308 @@
+{
+  "baselineCommit": "9c6b385eebcc6fb9022e867ee62dae54bfa293dc",
+  "date": "2026-12-11",
+  "browser": "159.0.8154.6",
+  "environment": "Built React frontend behind local HTTPS Caddy with a controlled guest fixture and fresh Chromium contexts. CDP disabled cache.",
+  "mobileNetwork": {
+    "cpuSlowdown": 4,
+    "latencyMs": 150,
+    "downloadBytesPerSecond": 200000,
+    "uploadBytesPerSecond": 93750
+  },
+  "conversion": {
+    "fonttools": "4.69.1",
+    "brotli": "1.2.1",
+    "transformedTables": [],
+    "subsetting": false,
+    "verifiedFonts": [
+      {
+        "font": "HankenGrotesk-Variable",
+        "originalBytes": 132892,
+        "woff2Bytes": 60336,
+        "originalSha256": "813b3f8fa0965405669a89b38e51bbefd95eef6b8e20d1cb2d8c10cce062662f",
+        "woff2Sha256": "9507d41f9b1df4817b715a210479bcf74b3b4a1285e51a539d6078031fc265d3",
+        "tableCount": 19,
+        "glyphs": 708,
+        "mappedCodepoints": 550,
+        "axes": [
+          [
+            "wght",
+            100.0,
+            400.0,
+            900.0
+          ]
+        ],
+        "changedHeaderByteOffsets": [
+          8,
+          9,
+          10,
+          11,
+          16
+        ],
+        "removedEmptySignatureTable": false
+      },
+      {
+        "font": "JetBrainsMono-Variable",
+        "originalBytes": 187208,
+        "woff2Bytes": 78656,
+        "originalSha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda",
+        "woff2Sha256": "7acb7f8cb869509e3f8ba737c9ea1126c911c76ecf552c3c2ef9934ab0823c8e",
+        "tableCount": 21,
+        "glyphs": 1179,
+        "mappedCodepoints": 976,
+        "axes": [
+          [
+            "wght",
+            100.0,
+            400.0,
+            800.0
+          ]
+        ],
+        "changedHeaderByteOffsets": [
+          8,
+          9,
+          10,
+          11,
+          16
+        ],
+        "removedEmptySignatureTable": true
+      }
+    ]
+  },
+  "screenshotsCompared": [
+    {
+      "file": "desktop-landing.png",
+      "pixels": [
+        1440,
+        900
+      ],
+      "identical": true
+    },
+    {
+      "file": "desktop-report.png",
+      "pixels": [
+        1440,
+        900
+      ],
+      "identical": true
+    },
+    {
+      "file": "mobile-throttled-landing.png",
+      "pixels": [
+        780,
+        1688
+      ],
+      "identical": true
+    },
+    {
+      "file": "mobile-throttled-report.png",
+      "pixels": [
+        780,
+        1688
+      ],
+      "identical": true
+    },
+    {
+      "file": "mobile-throttled-fixes.png",
+      "pixels": [
+        780,
+        1688
+      ],
+      "identical": true
+    },
+    {
+      "file": "narrow-320-fixes.png",
+      "pixels": [
+        640,
+        1688
+      ],
+      "identical": true
+    }
+  ],
+  "pairedRuns": {
+    "desktop": [
+      {
+        "format": "ttf",
+        "encodedFontBytes": [
+          169311,
+          169311,
+          169311,
+          169311,
+          169311
+        ],
+        "landingLcpMs": [
+          128,
+          108,
+          204,
+          180,
+          184
+        ],
+        "landingFormReadyMs": [
+          158.6,
+          127.9,
+          250.5,
+          252.1,
+          236.4
+        ],
+        "submitToSummaryPaintMs": [
+          62.1,
+          53.3,
+          57.1,
+          61.6,
+          57.7
+        ],
+        "fonts": [
+          {
+            "path": "/assets/HankenGrotesk-Variable.ttf",
+            "transferSize": 74520,
+            "encodedBodySize": 74220,
+            "duration": 8.700000000186265
+          },
+          {
+            "path": "/assets/JetBrainsMono-Variable.ttf",
+            "transferSize": 95391,
+            "encodedBodySize": 95091,
+            "duration": 8.5
+          }
+        ]
+      },
+      {
+        "format": "woff2",
+        "encodedFontBytes": [
+          138992,
+          138992,
+          138992,
+          138992,
+          138992
+        ],
+        "landingLcpMs": [
+          120,
+          116,
+          120,
+          116,
+          116
+        ],
+        "landingFormReadyMs": [
+          154.3,
+          151,
+          159,
+          149,
+          134.5
+        ],
+        "submitToSummaryPaintMs": [
+          68.1,
+          67.1,
+          57.1,
+          52.2,
+          61.9
+        ],
+        "fonts": [
+          {
+            "path": "/assets/HankenGrotesk-Variable-W5lwcw1I.woff2",
+            "transferSize": 60636,
+            "encodedBodySize": 60336,
+            "duration": 3.2999999998137355
+          },
+          {
+            "path": "/assets/JetBrainsMono-Variable-DlpRHSbM.woff2",
+            "transferSize": 78956,
+            "encodedBodySize": 78656,
+            "duration": 4.400000000372529
+          }
+        ]
+      }
+    ],
+    "mobile-throttled": [
+      {
+        "format": "ttf",
+        "encodedFontBytes": [
+          169311,
+          169311,
+          169311,
+          169311,
+          169311
+        ],
+        "landingLcpMs": [
+          1924,
+          1940,
+          1888,
+          1928,
+          1904
+        ],
+        "landingFormReadyMs": [
+          2275,
+          2361.6,
+          2248.3,
+          2380.5,
+          2264.3
+        ],
+        "submitToSummaryPaintMs": [
+          577.1,
+          585.3,
+          579.9,
+          538.4,
+          556.2
+        ],
+        "fonts": [
+          {
+            "path": "/assets/HankenGrotesk-Variable.ttf",
+            "transferSize": 74520,
+            "encodedBodySize": 74220,
+            "duration": 906.6000000005588
+          },
+          {
+            "path": "/assets/JetBrainsMono-Variable.ttf",
+            "transferSize": 95391,
+            "encodedBodySize": 95091,
+            "duration": 1008.5999999996275
+          }
+        ]
+      },
+      {
+        "format": "woff2",
+        "encodedFontBytes": [
+          138992,
+          138992,
+          138992,
+          138992,
+          138992
+        ],
+        "landingLcpMs": [
+          1916,
+          1760,
+          1908,
+          1984,
+          2028
+        ],
+        "landingFormReadyMs": [
+          2232.8,
+          2129.7,
+          2314.3,
+          2723,
+          2390
+        ],
+        "submitToSummaryPaintMs": [
+          537,
+          634.7,
+          542,
+          585,
+          571.6
+        ],
+        "fonts": [
+          {
+            "path": "/assets/HankenGrotesk-Variable-W5lwcw1I.woff2",
+            "transferSize": 60636,
+            "encodedBodySize": 60336,
+            "duration": 750.4000000003725
+          },
+          {
+            "path": "/assets/JetBrainsMono-Variable-DlpRHSbM.woff2",
+            "transferSize": 78956,
+            "encodedBodySize": 78656,
+            "duration": 852.2999999998137
+          }
+        ]
+      }
+    ]
+  }
+}

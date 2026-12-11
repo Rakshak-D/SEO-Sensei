@@ -19,7 +19,7 @@ Zajno's OPTIKKA concept makes the input-to-output transformation visible. SEO Se
 | Radius | 8px for controls, square paper edges |
 | Border | 1px solid |
 
-Hanken Grotesk handles display and body. JetBrains Mono is reserved for measured values and source labels. Both are existing self-hosted Google Fonts. The display scale grows roughly 1.25× per step from a 16px base.
+Hanken Grotesk handles display and body. JetBrains Mono is reserved for measured values and source labels. Both are self-hosted as WOFF2 with their full glyph sets, variable axes and original license notices. Fingerprinted font URLs allow repeat visits to reuse the browser cache. The display scale grows roughly 1.25× per step from a 16px base.
 
 At desktop widths, audit entry sits beside an exploded page whose selected layer expands into an annotation at the foot of the sheet. At narrow widths the form and example link precede the inspection layers. The workspace keeps its established evidence, priority and report navigation patterns. Short rules and semantic emphasis support scanning.
 

@@ -1,5 +1,15 @@
 # SEO Sensei product qualification
 
+## Font transfer and cache validation
+
+Hanken Grotesk and JetBrains Mono now ship as fingerprinted WOFF2 assets through Vite. The full glyph maps, weight axes, outlines, hints, font names and license records remain intact. The conversion used fontTools 4.69.1 with glyf and hmtx transforms disabled. Decoded tables matched the originals apart from the container checksum and flag and an empty JetBrains Mono signature table omitted in conversion. The original files remain available in Git history. [Font conversion evidence](../web/review/product-qualification/font-transfer.json) · [OFL webfont guidance](https://openfontlicense.org/ofl-faq/)
+
+The combined asset size went from 320,100 to 138,992 bytes. With Caddy's existing compression enabled, Chromium measured 169,311 encoded response bytes for the original fonts and 138,992 for WOFF2, an 18% reduction on a cold load. Each version was tested through local HTTPS in 11 fresh browser contexts. Desktop lab median observed LCP moved from 180 to 116 ms. The throttled mobile median moved from 1,924 to 1,916 ms, while median form readiness was 2,275 and 2,314 ms. The mobile timings provide no consistent latency improvement in this sample. [Measurements](../web/review/product-qualification/font-transfer.json)
+
+The before-and-after screenshots matched pixel for pixel for the desktop and mobile landings and Summaries, the mobile Fix list, and the 320 px Fix list. The final full-page landing renders were inspected at 1440 and 390 CSS px. [Desktop landing](../web/review/product-qualification/font-landing-1440.png) · [Mobile landing](../web/review/product-qualification/font-landing-390.png)
+
+Caddy returned `font/woff2` with a one-year immutable cache policy for both fingerprinted assets. Its HTTPS probe used the disposable CA. Lint, type checking, the production build, fixture integrity, 91 unit tests, 25 local Chromium tests and six HTTPS integration tests passed.
+
 ## Browser rendering and keyboard focus at 200% zoom
 
 The guest workflow was measured against the built React app behind local Caddy and FastAPI. The browser submitted a controlled noindex fixture and received 23 checks in all 12 runs. Five fresh Chromium contexts per performance profile yielded these medians.

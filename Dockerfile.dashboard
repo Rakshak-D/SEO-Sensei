@@ -7,22 +7,21 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Apply Debian fixes published since the pinned base image was built.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --system --gid 10001 seo-sensei \
+    && useradd --system --uid 10001 --gid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin seo-sensei
+
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements-common.txt requirements-dashboard.txt ./
 RUN pip install --no-cache-dir --disable-pip-version-check -r requirements-dashboard.txt
 
-COPY backend ./backend
-
-RUN groupadd --system --gid 10001 seo-sensei \
-    && useradd --system --uid 10001 --gid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin seo-sensei \
-    && chown -R seo-sensei:seo-sensei /app /opt/venv
-
-# Apply Debian fixes published since the pinned base image was built.
-RUN apt-get update \
-    && apt-get upgrade -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/*
+COPY --chown=seo-sensei:seo-sensei backend ./backend
 
 USER seo-sensei
 

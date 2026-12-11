@@ -116,7 +116,7 @@ npx playwright install --with-deps chromium
 export NODE_EXTRA_CA_CERTS=/tmp/seo-sensei-phase2d-root.crt
 npm run test:e2e:integration
 cd ..
-docker compose --project-name seo-sensei-phase2d -f compose.integration.yaml down --volumes --remove-orphans
+docker compose --project-name seo-sensei-phase2d -f compose.integration.yaml down --volumes --remove-orphans --rmi local
 sudo rm /usr/local/share/ca-certificates/seo-sensei-phase2d.crt
 sudo update-ca-certificates
 rm /tmp/seo-sensei-phase2d-root.crt

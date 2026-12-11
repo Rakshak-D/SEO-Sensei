@@ -122,7 +122,7 @@ try {
     }
 } finally {
     if ($stackStarted) {
-        $downArgs = $composeArgs + @("down", "--volumes", "--remove-orphans")
+        $downArgs = $composeArgs + @("down", "--volumes", "--remove-orphans", "--rmi", "local")
         & docker @downArgs
         if ($LASTEXITCODE -ne 0) { Write-Warning "The isolated Compose stack did not shut down cleanly." }
     }

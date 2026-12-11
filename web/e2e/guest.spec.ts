@@ -201,8 +201,10 @@ test("keeps guest Home, Summary, and Fix list within the viewport with usable to
     measured.push({ width, home: await page.evaluate(() => document.documentElement.scrollWidth), summary: 0, fixes: 0, minTarget: 0 });
   }
   await page.getByLabel("Page address").fill(reviewUrl);
-  await page.getByRole("button", { name: "Check page" }).click();
-  await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+  const checkPage = page.getByRole("button", { name: "Check page" });
+  await checkPage.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Summary" })).toBeFocused();
   await expect(page.getByTestId("report-verdict")).toHaveCSS("color", "rgb(20, 19, 15)");
 
   for (const width of widths) {
@@ -223,7 +225,7 @@ test("keeps guest Home, Summary, and Fix list within the viewport with usable to
   }
 
   await page.getByRole("button", { name: "See all fixes" }).click();
-  await expect(page.getByRole("heading", { name: "Fix list" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fix list" })).toBeFocused();
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     const measurement = measured.find((entry) => entry.width === width)!;

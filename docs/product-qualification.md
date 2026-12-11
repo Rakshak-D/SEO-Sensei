@@ -37,7 +37,7 @@ Baseline `fc588cdbfb0b751b607bc540b5ffe306bac26d8c`, the S2-C1 branch with the E
 | Chrome extension | PASS (local) | Installed unpacked in Chromium 158. Windows verified options and storage failure handling. Linux verified native permission grant and denial, authenticated audit and recovery over local HTTPS. |
 | AI | PARTIAL | 28 Gemini boundary tests, including unknown and passing check IDs and deterministic evidence. Live provider credentials were unavailable in the qualification environment. |
 | Security | PARTIAL | Repository checks, local auth/session/CSRF/redirect/fetch-limit fixtures and current dependency scans. Production Turnstile, ingress, abuse limits and image OS advisories need separate verification. |
-| Accessibility and performance | PARTIAL | Inspected 1440px and 390px renders, keyboard interaction, automated landing checks, and sustained local API load. Manual assistive technology, real phones and hosted performance stay open. |
+| Accessibility and performance | PARTIAL | Inspected 1440px and 390px renders, keyboard interaction, automated landing checks, and sustained local API load. Windows Narrator confirmed selected guest audit announcements. Remaining assistive-technology journeys, real phones and hosted performance stay open. |
 | Containers and local HTTPS routing | PASS | API, Caddy and dashboard images built. Six disposable Caddy browser integrations passed after a transient npm registry connection reset. |
 | Public readiness | PARTIAL | Local release candidate. Live infrastructure, production provider configuration and operational sign-off remain open. |
 
@@ -135,6 +135,10 @@ The repeated local HTTPS run returned 9,547 valid audits and passed all 193 read
 
 An in-process diagnostic exercised the FastAPI routes at a fixed 20 large audits/s with a simulated 60 ms fetch. Readiness latency included time lost when the event loop missed a probe's scheduled start. The two baseline windows recorded 3.98 and 5.74 s p95. The two updated windows recorded 138 and 50 ms p95. This diagnostic isolates the analyzer under fixed offered load. HTTPS readiness under sustained load remains an open performance item. [Fixed-rate readiness diagnostic](../web/review/product-qualification/lexical-paired-readiness.json)
 
+## Screen reader evidence
+
+Windows Narrator in Chrome announced the page-address label and help text, the busy submit button, the report score disclosure, the Fix list heading and the expanded noindex finding. The test used a real guest submission with controlled page HTML in a disposable local stack. The immediate success announcement and spoken finding evidence remain unverified. A browser regression assertion separately checks DOM focus on the Summary and Fix list headings. [Narrator transcript and coverage](../web/review/product-qualification/narrator-audit.md)
+
 ## Visual evidence
 
 - [Desktop landing, 1440px](../web/review/product-qualification/landing-desktop.png)
@@ -151,4 +155,4 @@ An in-process diagnostic exercised the FastAPI routes at a fixed 20 large audits
 
 Use the [README](../README.md) for the local workbench and report steps, the [HTTPS integration workflow](development.md#authenticated-https-integration-test) for a disposable stack, and the [deployment guide](deployment.md) for a managed host. Configure optional AI using a supported model ID and server-side key described in [AI integration](ai-integration.md). The [extension guide](extension.md) covers unpacked installation and configured API access.
 
-The candidate is more useful because the audit now leads to a repeatable verification step. Trust improves where source ordering, strict document parsing and measured evidence replace inferences. The interface shows its inspection model before submission and preserves the established evidence workflow. Maintainability benefits from retaining the single fetcher, existing report contracts and compatible client surfaces. A public release still requires production credential, configuration and infrastructure verification. Manual assistive technology, hosted load, site-wide analysis and real field performance measurements are outside the verified result.
+The candidate is more useful because the audit now leads to a repeatable verification step. Trust improves where source ordering, strict document parsing and measured evidence replace inferences. The interface shows its inspection model before submission and preserves the established evidence workflow. Maintainability benefits from retaining the single fetcher, existing report contracts and compatible client surfaces. A public release still requires production credential, configuration and infrastructure verification. Assistive-technology coverage is limited to the recorded guest path. Hosted load, site-wide analysis and real field performance measurements remain open.

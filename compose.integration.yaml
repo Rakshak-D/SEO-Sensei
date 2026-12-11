@@ -61,6 +61,19 @@ services:
     networks:
       integration_net:
         ipv4_address: 172.31.0.2
+    healthcheck:
+      # The harness copies this CA as soon as Compose reports readiness.
+      test:
+        - CMD-SHELL
+        - >-
+          test -s /data/caddy/pki/authorities/local/root.crt &&
+          curl --fail --silent --show-error --max-time 3 --output /dev/null
+          --cacert /data/caddy/pki/authorities/local/root.crt
+          --noproxy "*" --resolve "$$API_DOMAIN:127.0.0.1" "https://$$API_DOMAIN/ready"
+      interval: 2s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
 networks:
   integration_net:

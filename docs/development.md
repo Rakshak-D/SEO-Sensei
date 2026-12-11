@@ -105,7 +105,7 @@ On Linux, the equivalent commands are:
 ```bash
 export PHASE2D_TEST_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 docker compose --project-name seo-sensei-phase2d -f compose.integration.yaml config --quiet
-docker compose --project-name seo-sensei-phase2d -f compose.integration.yaml up --build -d
+docker compose --project-name seo-sensei-phase2d -f compose.integration.yaml up --build -d --wait --wait-timeout 180
 docker compose --project-name seo-sensei-phase2d -f compose.integration.yaml exec -T caddy \
   cat /data/caddy/pki/authorities/local/root.crt > /tmp/seo-sensei-phase2d-root.crt
 sudo install -m 0644 /tmp/seo-sensei-phase2d-root.crt /usr/local/share/ca-certificates/seo-sensei-phase2d.crt

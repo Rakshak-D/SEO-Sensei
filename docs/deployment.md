@@ -27,7 +27,7 @@ route.
 
 ## Images and startup
 
-Both images use the pinned Python 3.11 slim Bookworm base, install only their
+Both images use the pinned Python 3.11 slim Trixie base, install only their
 service-specific runtime requirements (`requirements-api.txt` or
 `requirements-dashboard.txt`), run as the non-root `seo-sensei` user, and log to
 stdout or stderr. The commands are:
@@ -39,6 +39,16 @@ streamlit run backend/dashboard.py --server.address 0.0.0.0 --server.port ${PORT
 
 The images contain no `.env` file or credentials. Configuration is injected at
 container start.
+
+Rebuild the API and dashboard images without the Docker build cache when
+qualifying a release against newly published Debian package updates.
+
+```bash
+docker compose --env-file .env -f compose.yaml build --no-cache api dashboard
+```
+
+The Dockerfiles keep the base image digest fixed. Scan the resulting images
+for the target platform before promoting them.
 
 ## Local Compose
 

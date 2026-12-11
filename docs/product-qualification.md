@@ -1,8 +1,18 @@
 # SEO Sensei product qualification
 
+## Debian 13 runtime qualification
+
+The API and dashboard now use the official Python 3.11.18 slim Trixie image, pinned by its multi-architecture digest. Debian 13 fixes the critical SQLite issue still present in Bookworm. The migration rebuilds the two service images with the same Python minor version and runtime requirements. The services keep their existing container users, commands and interface contracts. [Debian 13 release](https://www.debian.org/releases/trixie/) · [Debian SQLite advisory](https://security-tracker.debian.org/tracker/CVE-2025-7458)
+
+Trivy scanned both Linux AMD64 image archives directly with the same December 11 database as the Bookworm comparison. Each image had 87 installed OS packages, zero critical findings and 47 high findings without reported fixed versions. Bookworm had 2 critical and 69 high package matches per image. Caddy retains its prior zero-finding result. [Image scan evidence](../web/review/product-qualification/runtime-image-scan.json)
+
+All three services became healthy in a disposable production-mode stack. The rebuilt API and dashboard started as UID 10001 and passed dependency consistency checks. The authenticated local HTTPS audit of Example Domain returned 23 checks and score 70. The Streamlit AppTest submitted the same URL to the real API on the private Compose network and rendered ten metrics. Python tests passed with 485 successes and one Windows skip. The skipped POSIX account-file permission check passed separately in the rebuilt non-root Linux API image. Ruff, the CI mypy target and repository security checks passed.
+
+The browser harness reproduced a missing local CA immediately after Compose startup. Caddy previously had no integration healthcheck, so Compose could return after the process started while its CA was still being initialized. The shared integration healthcheck now requires the local CA and a certificate-verified HTTPS request through Caddy to API readiness before Windows and CI copy the certificate. All six browser cases passed with the final healthcheck and default timeouts in 19.9 seconds. The separate load smoke run completed 73 authenticated fixture audits and four readiness probes without errors over two two-second windows.
+
 ## Runtime image refresh
 
-The API and dashboard now build on Python 3.11.18 with Debian Bookworm. The web image uses Caddy 2.11.9 with Alpine 3.24.4. The Dockerfiles pin both multi-architecture image indexes. Both indexes include Linux AMD64 and ARM64 manifests. CI validates the Caddyfile from the same web image it builds. Local Caddy validation passed with both example deployment hostnames and loopback integration hostnames. [Python 3.11.18 release](https://www.python.org/downloads/release/python-31118/) · [Caddy 2.11.9 release](https://github.com/caddyserver/caddy/releases/tag/v2.11.9)
+The initial update moved the API and dashboard to Python 3.11.18 on Debian Bookworm. The web image uses Caddy 2.11.9 with Alpine 3.24.4. The Dockerfiles pin both multi-architecture image indexes. Both indexes include Linux AMD64 and ARM64 manifests. CI validates the Caddyfile from the same web image it builds. Local Caddy validation passed with both example deployment hostnames and loopback integration hostnames. [Python 3.11.18 release](https://www.python.org/downloads/release/python-31118/) · [Caddy 2.11.9 release](https://github.com/caddyserver/caddy/releases/tag/v2.11.9)
 
 The Dockerfiles apply OS package updates from the distributions' signed repositories at build time. These updates can vary across fresh builds of the same base image digest.
 
@@ -78,7 +88,7 @@ Baseline `fc588cdbfb0b751b607bc540b5ffe306bac26d8c`, the S2-C1 branch with the E
 | Streamlit | PASS | Streamlit AppTest submitted a public URL to the live HTTPS API using a disposable bearer credential and rendered ten report metrics. |
 | Chrome extension | PASS (local) | Installed unpacked in Chromium 158. Windows verified options and storage failure handling. Linux verified native permission grant and denial, authenticated audit and recovery over local HTTPS. |
 | AI | PARTIAL | 28 Gemini boundary tests, including unknown and passing check IDs and deterministic evidence. Live provider credentials were unavailable in the qualification environment. |
-| Security | PARTIAL | Repository checks, local auth/session/CSRF/redirect/fetch-limit fixtures and current dependency scans. API and Caddy runtime images were scanned on Linux AMD64. The dashboard OS inventory matched the API. Debian findings, production Turnstile, ingress and abuse limits remain open. |
+| Security | PARTIAL | Repository checks, local auth/session/CSRF/redirect/fetch-limit fixtures and current dependency scans. API, dashboard and Caddy OS inventories were scanned on Linux AMD64. Debian Trixie has no critical OS findings and retains 47 high findings per image. Those findings, production Turnstile, ingress and abuse limits remain open. |
 | Accessibility and performance | PARTIAL | Inspected 1440px and 390px renders, keyboard interaction, automated landing checks, and sustained local API load. Windows Narrator confirmed selected guest audit announcements. Remaining assistive-technology journeys, real phones and hosted performance stay open. |
 | Containers and local HTTPS routing | PASS | API, Caddy and dashboard images built. Six disposable Caddy browser integrations passed after a transient npm registry connection reset. |
 | Public readiness | PARTIAL | Local release candidate. Live infrastructure, production provider configuration and operational sign-off remain open. |

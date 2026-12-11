@@ -1,7 +1,7 @@
 {
   "scanner": "Trivy 0.77.0",
   "scannerImageDigest": "sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
-  "databaseUpdatedAt": "2026-12-11T07:12:25.5619691+00:00",
+  "databaseUpdatedAt": "2026-12-11T12:42:25.5619691+05:30",
   "baselineCommit": "b0a05bc",
   "platform": "linux/amd64",
   "scope": "Installed operating system packages",
@@ -325,6 +325,58 @@
         "MEDIUM": 0,
         "LOW": 0,
         "UNKNOWN": 0
+      },
+      "findingsWithFixedVersion": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "critical": []
+    },
+    {
+      "image": "trixie-api",
+      "imageConfigDigest": "sha256:4078b5d00b3bc6e130ccbd08737618b403c1759d72eccf7a82667b87e2fd294d",
+      "verification": "Direct scan",
+      "dpkgStatusSha256": null,
+      "os": {
+        "Family": "debian",
+        "Name": "13.8"
+      },
+      "installedOsPackages": 87,
+      "findings": {
+        "CRITICAL": 0,
+        "HIGH": 47,
+        "MEDIUM": 55,
+        "LOW": 68,
+        "UNKNOWN": 18
+      },
+      "findingsWithFixedVersion": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "critical": []
+    },
+    {
+      "image": "trixie-dashboard",
+      "imageConfigDigest": "sha256:68a217dd5eac4d7b8c4f9a0d15f8b3181c39e1a3fc7e8e403f60510457de3940",
+      "verification": "Direct scan",
+      "dpkgStatusSha256": null,
+      "os": {
+        "Family": "debian",
+        "Name": "13.8"
+      },
+      "installedOsPackages": 87,
+      "findings": {
+        "CRITICAL": 0,
+        "HIGH": 47,
+        "MEDIUM": 55,
+        "LOW": 68,
+        "UNKNOWN": 18
       },
       "findingsWithFixedVersion": {
         "CRITICAL": 0,

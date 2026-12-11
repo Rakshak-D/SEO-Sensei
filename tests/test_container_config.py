@@ -12,7 +12,7 @@ def text(name: str) -> str:
 
 def test_api_image_uses_non_root_uvicorn_and_runtime_dependencies_only() -> None:
     dockerfile = text("Dockerfile.api")
-    assert "FROM python:3.11.18-slim-bookworm@sha256:" in dockerfile
+    assert "FROM python:3.11.18-slim-trixie@sha256:" in dockerfile
     assert "COPY requirements-common.txt requirements-api.txt" in dockerfile
     assert "requirements-dev.txt" not in dockerfile
     assert "USER seo-sensei" in dockerfile
@@ -23,7 +23,7 @@ def test_api_image_uses_non_root_uvicorn_and_runtime_dependencies_only() -> None
 
 def test_dashboard_image_uses_non_root_streamlit_and_runtime_dependencies_only() -> None:
     dockerfile = text("Dockerfile.dashboard")
-    assert "FROM python:3.11.18-slim-bookworm@sha256:" in dockerfile
+    assert "FROM python:3.11.18-slim-trixie@sha256:" in dockerfile
     assert "COPY requirements-common.txt requirements-dashboard.txt" in dockerfile
     assert "requirements-dev.txt" not in dockerfile
     assert "USER seo-sensei" in dockerfile

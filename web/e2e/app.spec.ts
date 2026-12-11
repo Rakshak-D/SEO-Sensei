@@ -118,7 +118,7 @@ async function showLocalExample(page: Page) {
   await expect(page.getByRole("heading", { name: "Robots directives are reported" })).toBeVisible();
 }
 
-test("supports demo navigation, keyboard focus, filter state, and browser history", async ({ page }) => {
+test("supports demo navigation, keyboard focus, filter state, and browser history", async ({ page, browserName }) => {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const unexpectedRequests: string[] = [];
@@ -141,10 +141,15 @@ test("supports demo navigation, keyboard focus, filter state, and browser histor
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to review" })).toBeFocused();
   expect(await page.getByRole("link", { name: "Skip to review" }).evaluate((element) => getComputedStyle(element).outlineWidth)).toBe("3px");
-  await page.keyboard.press("Tab");
-  await expect(page.locator(".wordmark")).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
-  await expect(page.getByRole("link", { name: "Skip to review" })).toBeFocused();
+  // Playwright WebKit on Windows omits implicit links from its Tab sequence.
+  if (browserName !== "webkit") {
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".wordmark")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.getByRole("link", { name: "Skip to review" })).toBeFocused();
+  }
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
   await page.getByRole("button", { name: "Open local example" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("main h1")).toBeFocused();
@@ -235,23 +240,23 @@ test("captures demo and authentication browser review screenshots", async ({ pag
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/?view=entry&access=operator");
   await expect(page.getByRole("heading", { name: "Sign in to analyze a page." })).toBeVisible();
-  await page.screenshot({ path: "review/evidence/phase-2d/login-1440x900.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("login-1440x900.png"), fullPage: true });
   await showLocalExample(page);
-  await page.screenshot({ path: "review/evidence/phase-2d/demo-overview-1440x900.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("demo-overview-1440x900.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: "review/evidence/phase-2d/demo-overview-390x844.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("demo-overview-390x844.png"), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("link", { name: /Findings/ }).click();
-  await page.screenshot({ path: "review/evidence/phase-2d/demo-findings-1440x900.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("demo-findings-1440x900.png"), fullPage: true });
   await page.getByRole("link", { name: /All checks/ }).click();
-  await page.screenshot({ path: "review/evidence/phase-2d/demo-all-checks-1440x900.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("demo-all-checks-1440x900.png"), fullPage: true });
   await page.setViewportSize({ width: 320, height: 844 });
   await expect(page.getByRole("list", { name: "All analyzer checks in fixture order" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  await page.screenshot({ path: "review/evidence/phase-2d/demo-findings-320x844.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("demo-findings-320x844.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("link", { name: /Robots directives are reported/ }).click();
-  await page.screenshot({ path: "review/evidence/phase-2d/demo-evidence-390x844.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("demo-evidence-390x844.png"), fullPage: true });
   expect(pageErrors).toEqual([]);
 });
 
@@ -345,9 +350,9 @@ test("renders v1.1 verdicts, shared counts, priority order, and severity colors 
     const priorityNumbers = await page.locator("[data-priority-card] .priority-number").allTextContents();
     expect(priorityNumbers).toEqual(["1", "2", "3"]);
     expect(await page.locator("[data-priority-card]").count()).toBe(3);
-    if (next === "normal") await page.screenshot({ path: "review/s1-b/s1-b-summary-normal-1440x900.png" });
-    if (next === "high") await page.screenshot({ path: "review/s1-b/s1-b-summary-high-1440x900.png" });
-    if (next === "noindex") await page.screenshot({ path: "review/s1-b/s1-b-summary-noindex-1440x900.png" });
+    if (next === "normal") await page.screenshot({ path: test.info().outputPath("s1-b-summary-normal-1440x900.png") });
+    if (next === "high") await page.screenshot({ path: test.info().outputPath("s1-b-summary-high-1440x900.png") });
+    if (next === "noindex") await page.screenshot({ path: test.info().outputPath("s1-b-summary-noindex-1440x900.png") });
 
     if (next === "normal") {
       await page.locator("[data-priority-card='1'] .priority-action").focus();
@@ -364,7 +369,7 @@ test("renders v1.1 verdicts, shared counts, priority order, and severity colors 
       expect(boxes.slice(0, 2).every((box) => box.y >= 0 && box.bottom <= 844 && box.right <= 390)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
       expect(await page.locator(".fixed-bottom-nav").count()).toBe(0);
-      await page.screenshot({ path: "review/s1-b/s1-b-summary-normal-390x844.png" });
+      await page.screenshot({ path: test.info().outputPath("s1-b-summary-normal-390x844.png") });
       await page.setViewportSize({ width: 1440, height: 900 });
     }
     if (next === "high") {
@@ -376,7 +381,7 @@ test("renders v1.1 verdicts, shared counts, priority order, and severity colors 
       console.log("S1B-5 high mobile priority-card bounds:", JSON.stringify(boxes.slice(0, 2)));
       expect(boxes.slice(0, 2).every((box) => box.y >= 0 && box.bottom <= 844 && box.right <= 390)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-      await page.screenshot({ path: "review/s1-b/s1-b-summary-high-390x844.png" });
+      await page.screenshot({ path: test.info().outputPath("s1-b-summary-high-390x844.png") });
       await page.setViewportSize({ width: 1440, height: 900 });
     }
     if (next === "noindex") {
@@ -388,7 +393,7 @@ test("renders v1.1 verdicts, shared counts, priority order, and severity colors 
       console.log("S1B-5 noindex mobile priority-card bounds:", JSON.stringify(boxes.slice(0, 2)));
       expect(boxes.slice(0, 2).every((box) => box.y >= 0 && box.bottom <= 844 && box.right <= 390)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-      await page.screenshot({ path: "review/s1-b/s1-b-summary-noindex-390x844.png" });
+      await page.screenshot({ path: test.info().outputPath("s1-b-summary-noindex-390x844.png") });
       await page.setViewportSize({ width: 1440, height: 900 });
     }
   }
@@ -403,9 +408,9 @@ test("renders v1.1 verdicts, shared counts, priority order, and severity colors 
     (element) => element.getBoundingClientRect().width,
   );
   expect(blockingBadgeWidth).toBeLessThan(blockingRowWidth / 2);
-  await page.screenshot({ path: "review/s1-b/s1-b-findings-1440x900.png" });
+  await page.screenshot({ path: test.info().outputPath("s1-b-findings-1440x900.png") });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: "review/s1-b/s1-b-findings-390x844.png" });
+  await page.screenshot({ path: test.info().outputPath("s1-b-findings-390x844.png") });
 
   expect(await page.locator(".report-nav a").allTextContents()).toEqual(["Overview", "Findings 3"]);
 

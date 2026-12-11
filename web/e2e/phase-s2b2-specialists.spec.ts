@@ -1,13 +1,9 @@
-import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
-const evidenceDirectory = resolve(process.cwd(), "review/s2-b2");
-mkdirSync(evidenceDirectory, { recursive: true });
 
 async function capture(page: Page, filename: string) {
   await page.evaluate(async () => { await document.fonts.ready; });
-  await page.screenshot({ path: resolve(evidenceDirectory, filename), animations: "disabled" });
+  await page.screenshot({ path: test.info().outputPath(filename), animations: "disabled" });
 }
 
 async function rectangles(page: Page, selectors: string[]) {
@@ -123,7 +119,7 @@ test("local example opens reload-safe On-page and Previews with usable mobile na
     expect(previewsScrollWidth, `Previews overflow at ${width}px`).toBeLessThanOrEqual(width);
     measured.previewsScrollWidth = previewsScrollWidth;
     if (width <= 1023) {
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
       measured.navTop = await page.locator(".guest-mobile-tabs").evaluate((element) => element.getBoundingClientRect().top);
       measured.lastActionBottom = await page.locator(".guest-previews-related").evaluate((element) => element.getBoundingClientRect().bottom);
       expect(measured.minTarget, `Minimum visible target at ${width}px`).toBeGreaterThanOrEqual(44);

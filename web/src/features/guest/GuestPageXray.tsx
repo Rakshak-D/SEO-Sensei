@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useMemo, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { AnalysisReport } from "../analysis/report";
 import { findingsViewModel } from "../analysis/findingsViewModel";
 import type { AppRoute } from "../../app/route";
@@ -8,6 +8,7 @@ import { buildXrayModel, type XrayRegion } from "./xrayModel";
 type Props = {
   report: AnalysisReport;
   route: AppRoute;
+  pointerPosition: RefObject<{ x: number; y: number } | null>;
   onOpenFix: (checkId: string) => void;
   onNavigate: (route: AppRoute, options?: { focus?: "heading" | "xray" | "finding" }) => void;
 };
@@ -116,7 +117,7 @@ function Region({ region, limit = 3, activeCheckId, onOpenFix, onSelect }: {
   );
 }
 
-export function GuestPageXray({ report, route, onOpenFix, onNavigate }: Props) {
+export function GuestPageXray({ report, route, pointerPosition, onOpenFix, onNavigate }: Props) {
   const findings = findingsViewModel(report);
   const model = useMemo(() => buildXrayModel(report.analysis, findings.prioritized, route.check), [report.analysis, findings.prioritized, route.check]);
   const [interaction, setInteraction] = useState(() => ({
@@ -124,14 +125,10 @@ export function GuestPageXray({ report, route, onOpenFix, onNavigate }: Props) {
     focusedCheckId: "",
     hoveredCheckId: "",
   }));
-  const pointerPosition = useRef<{ x: number; y: number } | null>(null);
   const [headMetadataOpen, setHeadMetadataOpen] = useState(false);
   if (interaction.routeCheck !== route.check) {
     setInteraction({ routeCheck: route.check, focusedCheckId: "", hoveredCheckId: "" });
   }
-  useLayoutEffect(() => {
-    pointerPosition.current = null;
-  }, [route.check]);
   const interactionMatchesRoute = interaction.routeCheck === route.check;
   const activeCheckId = model.selection.status === "unavailable"
     ? ""
@@ -158,8 +155,8 @@ export function GuestPageXray({ report, route, onOpenFix, onNavigate }: Props) {
   const trackPointerIntent = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
     const position = { x: event.clientX, y: event.clientY };
+    // The guest shell records the position after this event bubbles through the schematic.
     const previous = pointerPosition.current;
-    pointerPosition.current = position;
     if (previous && previous.x === position.x && previous.y === position.y) return;
 
     const target = event.target as Element;
@@ -175,7 +172,6 @@ export function GuestPageXray({ report, route, onOpenFix, onNavigate }: Props) {
   const clearPointerIntent = (event: ReactPointerEvent<HTMLDivElement>) => {
     const nextTarget = event.relatedTarget;
     if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) return;
-    pointerPosition.current = null;
     hoverFinding("");
   };
 

@@ -1,6 +1,4 @@
 import AxeBuilder from "@axe-core/playwright";
-import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const appOrigin = "http://127.0.0.1:4173";
@@ -403,9 +401,7 @@ test("keeps two complete priority cards above mobile navigation with the control
   await expect(page.locator("[data-priority-card] .guest-priority-copy p").first()).toHaveText(first.finding_reason!);
   await expect(page.locator("[data-priority-card] .guest-priority-copy p").nth(1)).toHaveText(second.finding_reason!);
   await expect(page.locator("[data-priority-card] .guest-priority-copy p").first()).toHaveCSS("font-size", "16px");
-  const evidenceDirectory = resolve(process.cwd(), "review/s2-c1");
-  mkdirSync(evidenceDirectory, { recursive: true });
-  await page.screenshot({ path: resolve(evidenceDirectory, "summary-mobile-priority-clearance-390x844.png") });
+  await page.screenshot({ path: test.info().outputPath("summary-mobile-priority-clearance-390x844.png") });
 });
 
 test("checks keyboard access, announcements, touch targets, and responsive reflow", async ({ page }) => {
@@ -477,7 +473,7 @@ test("checks keyboard access, announcements, touch targets, and responsive reflo
       if (route.name === "Summary" && width === 390) {
         expect(measured.priorityCards.length).toBeGreaterThanOrEqual(2);
         expect(measured.priorityCards.slice(0, 2).every((card) => card.y >= 0 && card.bottom <= measured.navTop!)).toBe(true);
-        await page.screenshot({ path: "review/s2-c1/summary-mobile-priority-clearance-390x844.png" });
+        await page.screenshot({ path: test.info().outputPath("summary-mobile-priority-clearance-390x844.png") });
       }
       if (width <= 1023) {
         const bottom = await page.evaluate(() => {

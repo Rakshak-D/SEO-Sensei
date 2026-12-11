@@ -1,11 +1,9 @@
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const auditFixture = JSON.parse(readFileSync(resolve(process.cwd(), "public/fixtures/audit.json"), "utf8")) as unknown;
-const evidenceDirectory = resolve(process.cwd(), "review/s2-b1");
 const appOrigin = "http://127.0.0.1:4173";
-mkdirSync(evidenceDirectory, { recursive: true });
 
 function localFixtureWithImpactLabels() {
   const fixture = structuredClone(auditFixture) as {
@@ -136,7 +134,7 @@ async function xrayCaptureMeasurements(page: Page, pinSelector: string, regionSe
 }
 
 async function capture(page: Page, name: string) {
-  await page.screenshot({ path: resolve(evidenceDirectory, name), animations: "disabled" });
+  await page.screenshot({ path: test.info().outputPath(name), animations: "disabled" });
 }
 
 test("opens the fictional Northstar report X-ray and preserves its provenance", async ({ page }) => {
@@ -149,12 +147,16 @@ test("opens the fictional Northstar report X-ray and preserves its provenance", 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Check a web page for SEO problems." })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to page content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
   await page.getByRole("button", { name: "Example: Northstar Solar" }).click();
   await expect(page.getByText(/Fictional local example/)).toBeVisible();
   await expect(page.getByTestId("xray-preview")).toBeVisible();
   await page.getByRole("button", { name: "Open Page X-ray" }).click();
   await expect(page.getByRole("heading", { name: "Page X-ray" })).toBeVisible();
-  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(8);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(8);
   await expect(page.getByText("A simplified view of the HTML we could assess. Not the page's actual layout.")).toBeVisible();
   await expect(page.getByText("Plan a home solar installation")).toBeVisible();
   await expect(page.getByText("Header and navigation are outside these checks.")).toBeVisible();
@@ -219,7 +221,7 @@ test("keeps routed, keyboard, pointer, and shared-region finding selection coher
   await expect(sharingRegion).toHaveClass(/is-highlighted/);
   await expect(robotsRegion).not.toHaveClass(/is-highlighted/);
   console.log("S2-C1 keyboard X-ray capture:", JSON.stringify(await xrayCaptureMeasurements(page, '[data-xray-check="open_graph"]', '[data-xray-region="head-sharing"]')));
-  await page.screenshot({ path: "review/s2-c1/xray-keyboard-focus-1440x900.png" });
+  await page.screenshot({ path: test.info().outputPath("xray-keyboard-focus-1440x900.png") });
 
   await page.keyboard.press("Tab");
   await expect(twitterPin).toBeFocused();
@@ -303,7 +305,8 @@ test("stationary pointer does not override the routed X-ray finding on navigatio
       regionId: target?.closest("[data-xray-region]")?.getAttribute("data-xray-region") ?? null,
     };
   }, { x: stationaryPoint!.x + stationaryPoint!.width / 2, y: stationaryPoint!.y + stationaryPoint!.height / 2 });
-  expect(stationaryTarget.regionId).toBe("subheadings");
+  // Font metrics can place either of these adjacent finding regions under the pointer.
+  expect(["subheadings", "visible-content"]).toContain(stationaryTarget.regionId);
 
   await expect(page).toHaveURL(/view=xray.*check=robots_directives/);
   await expect(robotsPin).toBeFocused();
@@ -329,7 +332,7 @@ test("stationary pointer does not override the routed X-ray finding on navigatio
   expect(routedPinRect.y + routedPinRect.height).toBeLessThanOrEqual(900);
   await expectXrayDetailsInViewport(page);
   console.log("S2-C1 stationary routed X-ray capture:", JSON.stringify(await xrayCaptureMeasurements(page, '[data-xray-check="robots_directives"]', '[data-xray-region="head-robots"]')));
-  await page.screenshot({ path: "review/s2-c1/xray-stationary-routed-1440x900.png" });
+  await page.screenshot({ path: test.info().outputPath("xray-stationary-routed-1440x900.png") });
 
   await page.locator('[data-xray-region="subheadings"]').evaluate((element) => element.scrollIntoView({ block: "center" }));
   await expect(finding.locator("h3")).toHaveText("Review the observed robots directive");
@@ -340,7 +343,7 @@ test("stationary pointer does not override the routed X-ray finding on navigatio
   await expect(page.locator('[data-xray-region="subheadings"]')).toHaveClass(/is-highlighted/);
   await expect(robotsRegion).not.toHaveClass(/is-highlighted/);
   console.log("S2-C1 deliberate hover X-ray capture:", JSON.stringify(await xrayCaptureMeasurements(page, '[data-xray-check="heading_hierarchy"]', '[data-xray-region="subheadings"]')));
-  await page.screenshot({ path: "review/s2-c1/xray-deliberate-hover-1440x900.png" });
+  await page.screenshot({ path: test.info().outputPath("xray-deliberate-hover-1440x900.png") });
 
   await page.mouse.move(12, 12);
   await expect(finding.locator("h3")).toHaveText("Review the observed robots directive");

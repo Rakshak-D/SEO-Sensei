@@ -652,6 +652,7 @@ describe("public guest audit journey", () => {
       <GuestPageXray
         report={demoReportWithHeadings([])}
         route={routeFromSearch("?view=xray&source=demo&access=guest")}
+        pointerPosition={{ current: null }}
         onOpenFix={vi.fn()}
         onNavigate={vi.fn()}
       />,
@@ -678,6 +679,7 @@ describe("public guest audit journey", () => {
       <GuestPageXray
         report={report}
         route={routeFromSearch("?view=xray&source=demo&access=guest")}
+        pointerPosition={{ current: null }}
         onOpenFix={vi.fn()}
         onNavigate={vi.fn()}
       />,
@@ -709,9 +711,10 @@ describe("public guest audit journey", () => {
     const route = routeFromSearch("?view=xray&source=demo&access=guest&check=robots_directives");
     const onOpenFix = vi.fn();
     const onNavigate = vi.fn();
+    const pointerPosition = { current: null };
     const view = (nextRoute: ReturnType<typeof routeFromSearch>) => (
       <>
-        <GuestPageXray report={report} route={nextRoute} onOpenFix={onOpenFix} onNavigate={onNavigate} />
+        <GuestPageXray report={report} route={nextRoute} pointerPosition={pointerPosition} onOpenFix={onOpenFix} onNavigate={onNavigate} />
         <button type="button">Outside mapped regions</button>
       </>
     );
@@ -770,7 +773,7 @@ describe("public guest audit journey", () => {
     const route = routeFromSearch("?view=xray&source=demo&access=guest&check=unknown_check");
     const onNavigate = vi.fn();
     render(
-      <GuestPageXray report={report} route={route} onOpenFix={vi.fn()} onNavigate={onNavigate} />,
+      <GuestPageXray report={report} route={route} pointerPosition={{ current: null }} onOpenFix={vi.fn()} onNavigate={onNavigate} />,
     );
 
     expect(screen.getByRole("status")).toHaveTextContent("This finding is not available in the current report.");

@@ -175,6 +175,7 @@ export function App() {
   const [analyzing, setAnalyzing] = useState(false);
   const [globalMessage, setGlobalMessage] = useState("");
   const focusRequest = useRef<FocusRequest | null>(null);
+  const guestPointerPosition = useRef<{ x: number; y: number } | null>(null);
   const focusFindingId = useRef("");
   const cameFromFindings = useRef(false);
   const currentRoute = useRef(route);
@@ -589,6 +590,7 @@ export function App() {
       view = <GuestPageXray
         report={activeReport}
         route={route}
+        pointerPosition={guestPointerPosition}
         onOpenFix={(checkId) => navigate({ ...route, view: "findings", check: checkId, mode: "review", q: "", status: "all" }, { focus: "finding" })}
         onNavigate={navigate}
       />;
@@ -676,8 +678,12 @@ export function App() {
 
   if (guestJourney) {
     return (
-      <div className="guest-app">
-        <a className="skip-link" href="#main-content">Skip to page content</a>
+      <div className="guest-app" onPointerMove={(event) => {
+        if (event.pointerType === "mouse" || event.pointerType === "pen") {
+          guestPointerPosition.current = { x: event.clientX, y: event.clientY };
+        }
+      }}>
+        <a className="skip-link" href="#main-content" tabIndex={0}>Skip to page content</a>
         <GuestNavigation
           route={route}
           openCount={activeReport ? findingsViewModel(activeReport).openCount : 0}
@@ -696,7 +702,7 @@ export function App() {
 
   return (
     <>
-      <a className="skip-link" href="#main-content">Skip to review</a>
+      <a className="skip-link" href="#main-content" tabIndex={0}>Skip to review</a>
       <Masthead source={headerSource} username={auth.status === "authenticated" ? auth.session.user.username : undefined}
         onOpenEntry={openEntry} onLogout={() => void signOut()} />
       <main id="main-content" className="page-shell" tabIndex={-1}>

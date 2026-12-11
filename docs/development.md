@@ -74,6 +74,15 @@ explicit Northstar Solar fictional example. A failed live API call never falls
 back to that fixture. The fixture equality check compares `web/public/fixtures/`
 with `design/seo-sensei/fixtures/`.
 
+The frontend browser suite saves captures under each test's output directory in
+`web/test-results/`. To repeat the fixture-backed suite across the three
+browser engines, run from `web/`.
+
+```bash
+npx playwright install chromium firefox webkit
+npx playwright test --browser=all --workers=2
+```
+
 ## Authenticated HTTPS integration test
 
 The local integration stack uses the built React assets, the Caddyfile shipped

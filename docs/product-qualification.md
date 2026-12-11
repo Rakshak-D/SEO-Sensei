@@ -29,6 +29,33 @@ The final Windows Python 3.11.18 run passed 485 tests with one POSIX-only skip. 
 
 The rebuilt AMD64 production-mode stack returned 23 scoring 1.7 checks for both Example Domain and W3C, with scores of 70 and 91. Streamlit rendered ten metrics using the real API. The standard six-case HTTPS integration suite passed and cleaned up its disposable images. The frontend lockfile audit reported zero advisories. A fresh Python runtime and audit-tool environment reported zero known package advisories across 82 installed distributions. These package checks supplement the separate OS inventory results. [Docker storage audit](docker-storage-audit.md)
 
+## Browser compatibility and keyboard navigation
+
+On December 11, 2026, the fixture-backed Playwright suite on Windows returned
+25/25 Chromium, 24/25 Firefox and 25/25 WebKit. The run used
+`npx playwright test --browser=all --workers=2` from `web/`. It covered guest
+and operator views, keyboard navigation, comparison, controlled failures,
+responsive layouts and automated accessibility checks.
+
+Windows WebKit skipped the implicit links in its default Tab sequence. Both
+bypass links now explicitly enter that sequence and keyboard activation
+moves focus to the main content. Page X-ray now compares mouse and pen motion
+with the last guest workspace position. The tested navigation and focus
+scrolls preserve the keyboard-selected finding under a stationary pointer.
+Moving the pointer still previews the newly pointed finding. The focused
+desktop pin and its evidence matched in the reviewed 1440 CSS px capture.
+The reviewed 390 CSS px capture retained the schematic and compact navigation.
+[Desktop WebKit capture](../web/review/product-qualification/webkit-xray-focus-1440.png) · [Mobile WebKit capture](../web/review/product-qualification/webkit-xray-390.png)
+
+Firefox 159.0 reported `Page crashed` on the guest quality test's input action
+following the Home axe scan. It recurred with one worker in headed and
+headless runs. The headed trace included Playwright's Firefox automation
+connector being disposed. A separately isolated plain URL field passed axe
+and the same input action in Firefox. The cause in the full guest test is
+unresolved, and the test remains enabled. Physical iOS and macOS Safari remain
+unverified. Playwright captures now go into each
+test's output directory so reruns cannot replace archived visual evidence.
+
 ## Browser extension startup
 
 On Windows, the unpacked extension's native toolbar action was opened in five fresh Chromium 158 profiles. Each profile had a disposable API setting and no audit request was submitted. The harness focused its browser window before timing the action API call through completion of loading and the Analyze button becoming enabled. The document's first contentful paint used the popup navigation as its time origin. [Raw samples and platform](../web/review/product-qualification/extension-startup-timing.json) · [Reproduction command](development.md#browser-extension-startup-timing) · [Chromium action API](https://developer.chrome.com/docs/extensions/reference/api/action#method-openPopup)
@@ -202,6 +229,7 @@ React validates the guest or operator response before creating its in-memory rep
 | High | Fresh Python dependency audit reported advisories in installed packages used by the API and dashboard. | Updated FastAPI, Uvicorn, Streamlit, python-dotenv and pytest. Clean 69-package environment passed `pip-audit`. Addressed Starlette's exception traceback reset by allowing the application exception object to carry normal Python traceback state. |
 | High | Frontend development toolchain reported critical, high and moderate advisories. | Updated the ESLint and TypeScript ESLint pins and the transitively resolved packages. Full and production npm audits reported zero. |
 | High | Generated recommendations could supply an arbitrary evidence string. | Validation ties each result to a measured warning or failure. The API derives evidence and issue labels from the matched check. |
+| Open | A configured Gemini provider can outlast the extension's combined analysis request. | The extension requests optional recommendations within a 10 s client deadline. The configured API permits 20 s per provider attempt by default, plus one retry. A slow provider can therefore cause the popup to time out before the deterministic report arrives. This mismatch was found in the request path. Live provider timing is unverified. |
 | Medium | Heading hierarchy was inferred from the presence of levels across the document. | Observe H1–H6 in source order, retain existing grouped response fields and version the changed scoring behavior. |
 | Medium | Scalar/nonstandard JSON-LD could pass the parseability check. | Compare strict object and array document roots. Isolate malformed blocks. |
 | Medium | Default transport logs could include a full URL. | Disable transport logging below warning. Normal request and fetch metadata remain available through bounded structured application logs. |

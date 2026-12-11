@@ -25,6 +25,10 @@ At desktop widths, audit entry sits beside an exploded page whose selected layer
 
 Omit generic gradients, glass panels, fake metrics, decorative dashboard charts and automatic motion. The inspection labels correspond to evidence the app actually reports. Use real results in the named fictional example.
 
+Page X-ray keeps the selected evidence aligned with keyboard focus when scrolling shifts the page under a stationary pointer. Move the pointer deliberately to preview another finding. The schematic and its tokens stay consistent across input modes.
+
+The guest and operator skip links are the first keyboard stops, including in browser configurations that omit ordinary links from sequential focus.
+
 ## Keyboard focus in the compact report
 
 The fixed bottom report navigation reserves its height and the device safe area in the scrolling viewport. Keyboard focus brings a report control into view immediately. The focused control and its existing outline sit above the navigation at narrow widths and desktop zoom.

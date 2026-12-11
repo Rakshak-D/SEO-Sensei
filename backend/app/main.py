@@ -8,12 +8,13 @@ import re
 import time
 import uuid
 from contextlib import asynccontextmanager
+from typing import cast
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from starlette.types import ASGIApp, ExceptionHandler, Message, Receive, Scope, Send
 
 from .api.errors import (
     APIError,
@@ -355,8 +356,9 @@ app.add_middleware(
     path_body_limits=path_body_limits,
     path_receive_timeouts=path_receive_timeouts,
 )
-app.add_exception_handler(APIError, api_error_handler)  # type: ignore[arg-type]
-app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
+# Starlette dispatches these handlers only for the registered exception type.
+app.add_exception_handler(APIError, cast(ExceptionHandler, api_error_handler))
+app.add_exception_handler(RequestValidationError, cast(ExceptionHandler, validation_error_handler))
 app.add_exception_handler(Exception, unhandled_error_handler)
 
 

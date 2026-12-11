@@ -24,7 +24,6 @@ quote-style = "double"
 line-ending = "auto"
 
 [tool.mypy]
-python_version = "3.11"
 files = ["backend/app"]
 ignore_missing_imports = true
 check_untyped_defs = true

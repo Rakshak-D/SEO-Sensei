@@ -1,5 +1,34 @@
 # SEO Sensei product qualification
 
+## Release assessment
+
+SEO Sensei is a single-page audit and remediation workbench. A guest enters a public URL, sees the returned HTML and HTTP evidence behind each prioritized finding, and can re-audit that URL to compare observed changes. Page X-ray and the search and sharing previews use the same validated report. Operators retain the authenticated browser workflow, Streamlit and the Chrome extension. Optional Gemini responses remain advisory.
+
+| Brief phase | Status | Evidence and remaining scope |
+| --- | --- | --- |
+| A. Repository and baseline | PASS | The tracked repository, architecture, scoring rules, startup paths and defects were inventoried. The qualification branch uses a dedicated worktree. [Repository baseline](baseline-audit.md) |
+| B. Product investigation | PASS | The product review compared crawl suites, Search Console and lab performance tools. The local inspection and recheck workflow uses evidence available from a single audited page. See **Product decisions** below. |
+| C. Creative direction | PASS | The original inspection bench uses self-hosted type, an audit-first form and interactive page layers. Full-page 1440 and 390 CSS px renders were inspected. [Design](../DESIGN.md) |
+| D. SEO engine | PASS | All 23 inherited checks were audited at baseline. Scoring 1.7 keeps stable check IDs and records source order, crawler scope, canonical sources and encoding decisions. Known limits cover arbitrary malformed HTML and rendered JavaScript. [Scoring rules](seo-scoring.md) |
+| E. Product features | PASS | Verified Audit, Fix list, Page X-ray, approximate previews and same-page comparison. The separate extension uses the authenticated API. See **Feature inventory** below. |
+| F. AI | PARTIAL | Structured SDK boundary, malformed results, deterministic evidence and graceful failure verified. Live Gemini generation, latency and representative output quality require an available provider credential. [AI integration](ai-integration.md) |
+| G. Security and privacy | PARTIAL | URL and redirect checks, authentication, CSRF, limits, secret handling, repository checks and image package scans verified locally. High Debian advisories and hosted controls remain open. [Threat model](security.md) |
+| H. Functional controls | PASS | Audit and recheck invoke the engine, report controls use returned observations, and the fictional example identifies its provenance. Provider-dependent features return explicit availability states. |
+| I. Copy | PASS | The application uses observation-specific evidence and remediation wording, marks approximation and explains error recovery. Evidence is preserved in the rendered workflows below. |
+| J. Architecture | PASS | Shared fetch and score pipeline, compatible clients, bounded concurrency, explicit configuration and checked APIs. There is no database migration. [Architecture and operations](operations.md) |
+| K. Performance and accessibility | PARTIAL | Dated lab measurements, sustained HTTPS load, real Chrome zoom, keyboard navigation and selected Narrator announcements are recorded. Physical mobile, field data and broader assistive-technology coverage remain open. |
+| L. Workflows | PASS (local) | Local guest and operator journeys, fixture-based failure and recovery, real public-page audits, Streamlit and the installed extension are recorded. Test scope and platform evidence are listed below. |
+| M. Visual review | PASS (local) | Real desktop and mobile captures and a recorded audit walkthrough were reviewed. See **Visual evidence** below. |
+| N. Deployment and operation | PASS (local) | Production-mode Compose, local TLS, private API and dashboard, target image builds and verification are recorded. Hosted rollout awaits an authorized target and its credentials. [Deployment](deployment.md) |
+
+Product decisions followed the evidence available to the application. Same-page comparison stays in the tab so users can verify fixes without creating a persistent store of audited URLs. Site-wide crawling, competitor comparisons and exports were considered. A crawl would expand the fetch policy and require explicit site scope, resource budgets and robots handling. Competitor metrics would require sources this app does not have. The current remediation workflow offers copyable fixes and evidence without adding an export format before a concrete sharing workflow is established. Lab and field performance remain distinct from server fetch time.
+
+## Release verification
+
+The final Windows Python 3.11.18 run passed 485 tests with one POSIX-only skip. The Linux Python 3.12.10 run passed all 486 tests as UID 10001 with Node and Git available. Both measured 91% API coverage. Ruff lint and formatting, mypy and repository security checks passed. Mypy now uses the active interpreter's version, and the HTTP transport and exception registrations model the dependency contracts without per-line suppressions.
+
+The rebuilt AMD64 production-mode stack returned 23 scoring 1.7 checks for both Example Domain and W3C, with scores of 70 and 91. Streamlit rendered ten metrics using the real API. The standard six-case HTTPS integration suite passed and cleaned up its disposable images. The frontend lockfile audit reported zero advisories. A fresh Python runtime and audit-tool environment reported zero known package advisories across 82 installed distributions. These package checks supplement the separate OS inventory results. [Docker storage audit](docker-storage-audit.md)
+
 ## Font transfer and cache validation
 
 Hanken Grotesk and JetBrains Mono now ship as fingerprinted WOFF2 assets through Vite. The full glyph maps, weight axes, outlines, hints, font names and license records remain intact. The conversion used fontTools 4.69.1 with glyf and hmtx transforms disabled. Decoded tables matched the originals apart from the container checksum and flag and an empty JetBrains Mono signature table omitted in conversion. The original files remain available in Git history. [Font conversion evidence](../web/review/product-qualification/font-transfer.json) · [OFL webfont guidance](https://openfontlicense.org/ofl-faq/)
@@ -125,7 +154,7 @@ Baseline `fc588cdbfb0b751b607bc540b5ffe306bac26d8c`, the S2-C1 branch with the E
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | Product and UX | PASS | Audit-first opening, interactive inspection layers, live evidence, actionable fixes and same-page comparison. Removed unwired controls. |
-| Deterministic engine and contracts | PASS | Scoring 1.2 over the same stable 23 checks. Live response validation supports 1.1 and 1.2, including findings reconciliation. Historical fictional fixture retained. |
+| Deterministic engine and contracts | PASS | Scoring 1.7 over the same stable 23 checks. Findings and scores reconcile in the validated response. The historical fictional fixture retains its own scoring version. |
 | Guest and operator workflows | PASS | Built React app through same-origin FastAPI over loopback HTTPS with production fetching. Two public pages, same-page rerun, missing-page error, operator sign-in, protected analysis and sign-out. |
 | Streamlit | PASS | Streamlit AppTest submitted a public URL to the live HTTPS API using a disposable bearer credential and rendered ten report metrics. |
 | Chrome extension | PASS (local) | Installed unpacked in Chromium 158. Windows verified options and storage failure handling. Linux verified native permission grant and denial, authenticated audit and recovery over local HTTPS. |
@@ -149,8 +178,8 @@ The landing page borrows the idea of making a system's layers visible from Zajno
 | Fix list and Page X-ray | Preserved and clarified. FastAPI findings supply priority, evidence and suggested actions. X-ray draws supported source signals without loading audited page markup into the browser. | Fixture navigation and live evidence from Example Domain and W3C. |
 | On-page and previews | Preserved. Returned metadata, headings and social attributes. Approximate text samples. | Playwright browser coverage across narrow and wide layouts. |
 | Verify fixes | New. The previous and latest successful guest reports stay in the current tab. Matches stable check IDs when requested URL, final URL and scoring version permit comparison. Changed findings expose the observed evidence from both runs. | A live recheck detected stable results. Controlled Playwright coverage verified the formerly failing check becoming a pass after a failed recheck. |
-| SEO checks | Improved. Actual H1–H6 source order supplies hierarchy transitions. Strict JSON-LD document decoding rejects invalid roots and constants and reports errors without discarding valid neighbors. | Engine tests plus 1.2 responses from public HTML on guest and operator routes. |
-| Gemini recommendations | Improved. Candidate fixes cite a known warning or failure; the server supplies the issue title and evidence. Generated explanation, priority and action stay advisory. | Controlled provider responses and failure-path tests. Native provider execution remains open. |
+| SEO checks | Improved. Source-order H1–H6, strict JSON-LD, scoped robots directives, HTTP and HTML canonical evidence, declared encoding and text-only or inert element boundaries improve the observations. | Engine regressions and scoring 1.7 responses from public HTML through authenticated HTTPS. |
+| Gemini recommendations | Improved. Candidate fixes cite a known warning or failure; the server supplies the issue title and evidence. Generated explanation, priority and action stay advisory. | Controlled SDK responses and failure-path tests cover recommendations, article drafts and metadata suggestions. Live provider execution remains open. |
 | Streamlit and Chrome extension | Authenticated clients. Streamlit uses a server bearer credential. The extension uses the selected API origin and a locally configured token. | Live Streamlit audit. Installed Chromium verified permission grant and denial, a manual retry after a controlled rate-limit response, and a successful HTTPS audit after restoring a valid token. |
 
 ## Architecture and issue register

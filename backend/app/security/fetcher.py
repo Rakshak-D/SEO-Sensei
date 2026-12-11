@@ -6,7 +6,7 @@ import asyncio
 import logging
 import ssl
 import time
-from collections.abc import AsyncIterable
+from collections.abc import AsyncIterable, Iterable
 from dataclasses import dataclass, field
 from typing import Any, cast
 from urllib.parse import urljoin
@@ -63,10 +63,24 @@ class _PinnedNetworkBackend(httpcore.AsyncNetworkBackend):
         self._port = port
         self._address = address
 
-    async def connect_tcp(self, host: str, port: int, **kwargs: Any) -> Any:  # type: ignore[override]
+    async def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options: Iterable[tuple[int, int, int] | tuple[int, int, bytes | bytearray] | tuple[int, int, None, int]]
+        | None = None,
+    ) -> httpcore.AsyncNetworkStream:
         if (host, port) != (self._host, self._port):
             raise httpcore.ConnectError("No validated destination is pinned for this host.")
-        return await self._backend.connect_tcp(self._address, port, **kwargs)
+        return await self._backend.connect_tcp(
+            self._address,
+            port,
+            timeout=timeout,
+            local_address=local_address,
+            socket_options=socket_options,
+        )
 
     async def connect_unix_socket(self, *args: Any, **kwargs: Any) -> Any:
         raise httpcore.ConnectError("Unix sockets are not supported by the safe fetcher.")

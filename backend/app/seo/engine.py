@@ -54,8 +54,7 @@ from .rules import (
 STOP_WORDS = frozenset("a an and are as at be by for from in is it of on or that the this to with your".split())
 LEXICAL_TOKEN_RE = re.compile(r"[\w'-]+")
 MIXED_CONTENT_RE = re.compile(r"(?:src|href|action)\s*=\s*['\"]http://", re.IGNORECASE)
-_HEAD_ELEMENTS = frozenset({"html", "head", "base", "link", "meta", "title", "style", "script", "noscript", "template"})
-_NON_DECLARATION_CONTAINERS = frozenset({"template", "noscript"})
+_HEAD_ELEMENTS = frozenset({"html", "head", "base", "link", "meta", "title", "style", "script", "noscript"})
 _CANONICAL_QUALIFIERS = frozenset({"hreflang", "lang", "media", "type"})
 HEADING_LEVELS = {f"h{level}": level for level in range(1, 7)}
 HREFLANG_RE = re.compile(r"^(?:[a-z]{2,3}(?:-[A-Z]{2}|-[0-9]{3})?|x-default)$")
@@ -90,6 +89,7 @@ class _SEOHTMLParser(HTMLParser):
         self.viewport: str | None = None
         self.visible_parts: list[str] = []
         self._stack: list[str] = []
+        self._template_depth = 0
         self._title_depth = 0
         self._heading: tuple[str, list[str]] | None = None
         self._anchor: _Link | None = None
@@ -99,7 +99,23 @@ class _SEOHTMLParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
+        if tag == "template":
+            self._template_depth += 1
+            return
+        # Canonical links in a template remain available as excluded evidence.
+        if self._template_depth and tag != "link":
+            return
         attr_map = {key.lower(): (value or "") for key, value in attrs}
+        if tag == "link" and "canonical" in attr_map.get("rel", "").lower().split():
+            usable = (
+                not self._template_depth
+                and not self._head_finished
+                and "noscript" not in self._stack
+                and _CANONICAL_QUALIFIERS.isdisjoint(attr_map)
+            )
+            self.canonical_links.append((attr_map.get("href", "").strip(), usable))
+        if self._template_depth:
+            return
         self._stack.append(tag)
         if tag == "html" and attr_map.get("lang"):
             self.html_lang = attr_map["lang"].strip()
@@ -112,24 +128,13 @@ class _SEOHTMLParser(HTMLParser):
                 self.charset = attr_map["charset"].strip()
             if attr_map.get("name", "").lower() == "viewport":
                 self.viewport = attr_map.get("content", "").strip()
-        if (
-            not self._head_finished
-            and tag not in _HEAD_ELEMENTS
-            and _NON_DECLARATION_CONTAINERS.isdisjoint(self._stack)
-        ):
+        if not self._head_finished and tag not in _HEAD_ELEMENTS and "noscript" not in self._stack:
             self._head_finished = True
         if tag == "base" and "href" in attr_map and self.canonical_base is None and not self._head_finished:
-            if _NON_DECLARATION_CONTAINERS.isdisjoint(self._stack):
+            if "noscript" not in self._stack:
                 self.canonical_base = attr_map["href"].strip()
         if tag == "link":
             self.links.append(attr_map)
-            if "canonical" in attr_map.get("rel", "").lower().split():
-                usable = (
-                    not self._head_finished
-                    and _NON_DECLARATION_CONTAINERS.isdisjoint(self._stack)
-                    and _CANONICAL_QUALIFIERS.isdisjoint(attr_map)
-                )
-                self.canonical_links.append((attr_map.get("href", "").strip(), usable))
         if tag == "img":
             self.images.append(attr_map)
         level = HEADING_LEVELS.get(tag)
@@ -154,6 +159,10 @@ class _SEOHTMLParser(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
+        if self._template_depth:
+            if tag == "template":
+                self._template_depth -= 1
+            return
         if tag == "head":
             self._head_finished = True
         if tag == "title" and self._title_depth:
@@ -181,6 +190,8 @@ class _SEOHTMLParser(HTMLParser):
                     break
 
     def handle_data(self, data: str) -> None:
+        if self._template_depth:
+            return
         if self._title_depth:
             self.title_parts.append(data)
         if self._heading is not None:
@@ -189,7 +200,7 @@ class _SEOHTMLParser(HTMLParser):
             self._anchor.text.append(data)
         if self._script_type == "application/ld+json":
             self._script_parts.append(data)
-        ignored = {"script", "style", "noscript", "template", "head", "title"}
+        ignored = {"script", "style", "noscript", "head", "title"}
         if not any(tag in ignored for tag in self._stack):
             if data.strip():
                 self._head_finished = True

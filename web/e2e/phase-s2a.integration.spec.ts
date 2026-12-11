@@ -155,15 +155,18 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
     deterministic_score: {
       version: string;
     };
-    checks: unknown[];
+    metadata: { title: string; title_count: number; robots_directives: string[] };
+    checks: { id: string; status: string }[];
     findings_summary: {
       actionable_count: number;
       verdict: string;
     };
   };
   requestContract(normalRequest, warningUrl);
-  expect(normal.deterministic_score.version).toBe("1.5");
+  expect(normal.deterministic_score.version).toBe("1.6");
+  expect(normal.metadata).toMatchObject({ title: "Solar notes", title_count: 1, robots_directives: [] });
   expect(normal.checks).toHaveLength(23);
+  expect(normal.checks).toContainEqual(expect.objectContaining({ id: "robots_directives", status: "pass" }));
   expect(normal.findings_summary.actionable_count).toBeGreaterThanOrEqual(2);
   await page.unroute("**/api/guest/v1/analyse-url");
   await expect(
@@ -305,7 +308,7 @@ test("renders the guest journey and maps controlled HTTPS analyses through the P
       prioritized_check_ids: string[];
     };
   };
-  expect(noindex.deterministic_score.version).toBe("1.5");
+  expect(noindex.deterministic_score.version).toBe("1.6");
   expect(noindex.findings_summary.verdict.toLowerCase()).toContain(
     "not to index",
   );
@@ -610,7 +613,7 @@ test("renders On-page and Previews from two controlled HTTPS analyses", async ({
     checks: unknown[];
     findings_summary: { actionable_count: number };
   };
-  expect(warningAnalysis.deterministic_score.version).toBe("1.5");
+  expect(warningAnalysis.deterministic_score.version).toBe("1.6");
   expect(warningAnalysis.checks).toHaveLength(23);
   expect(warningAnalysis.findings_summary.actionable_count).toBeGreaterThan(0);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
@@ -714,7 +717,7 @@ test("renders On-page and Previews from two controlled HTTPS analyses", async ({
     findings_summary: { actionable_count: number };
     social_metadata: { og_title: string | null; twitter_title: string | null };
   };
-  expect(richAnalysis.deterministic_score.version).toBe("1.5");
+  expect(richAnalysis.deterministic_score.version).toBe("1.6");
   expect(richAnalysis.checks).toHaveLength(23);
   expect(richAnalysis.findings_summary.actionable_count).toBe(0);
   expect(richAnalysis.social_metadata.og_title).toBeTruthy();

@@ -38,6 +38,38 @@ def test_metadata_and_transport_checks_are_deterministic() -> None:
     assert check(result, "https").status == CheckStatus.PASS
 
 
+def test_inert_templates_do_not_change_page_observations() -> None:
+    active_head = """
+      <title>Desktop optics guide</title>
+      <meta name="description" content="An active description.">
+      <meta property="og:title" content="Optics guide">
+      <link rel="alternate" hreflang="en-US" href="/en">
+      <script type="application/ld+json">{"@type":"Article"}</script>
+    """
+    inert_head = """
+      <template>
+        <title>Card template</title>
+        <meta name="description" content="Template description">
+        <meta name="robots" content="noindex">
+        <meta charset="windows-1252">
+        <meta name="viewport" content="width=320">
+        <meta property="og:title" content="Template preview">
+        <link rel="alternate" hreflang="fr" href="/fr">
+        <script type="application/ld+json">{placeholder}</script>
+        <template><meta name="robots" content="nofollow"></template>
+      </template>
+    """
+    inert_body = '<template><h4>Card title</h4><img src="/sample.png"><a href="/sample">Sample</a></template>'
+    start = '<html lang="en"><head>'
+    heading = "</head><body><h1><span>Choosing an</span>"
+    end = '<span>optical lens</span></h1><h2>Details</h2><a href="/active">Read more</a><img src="/lens.png" alt="Lens"></body>'
+    expected = analyze_html(start + active_head + heading + end, "https://example.com/", fetch())
+    actual = analyze_html(
+        start + inert_head + active_head + heading + inert_body + end, "https://example.com/", fetch()
+    )
+    assert actual == expected
+
+
 def test_missing_short_and_long_metadata_is_reported() -> None:
     short = analyze_html(
         "<html><head><title>x</title><meta name='description' content='x'></head></html>",

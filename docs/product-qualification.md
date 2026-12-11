@@ -1,5 +1,11 @@
 # SEO Sensei product qualification
 
+## Scoring 1.6 follow-up
+
+Inert HTML template fragments previously polluted page-level observations. A template could add an extra title, introduce a false `noindex` finding, or change the heading, link, image and structured-data evidence. Those observations now skip template fragments. The canonical check can still report a declaration inside a template as excluded evidence. The report contract stays compatible with historical audits, and comparisons require a matching scoring version. [Scoring rules](seo-scoring.md)
+
+Both Python versions passed 475 tests with one POSIX-only skip per run. Ruff, mypy, repository security checks, 91 web unit tests, fixture integrity, lint, type checking and the production build passed. Six browser tests passed through local HTTPS with Docker and Caddy. The controlled guest audit retained one active title and passed the robots check even though its template declared `noindex`. The resulting report was inspected at 1440px and 390px. The production fetcher returned 23 checks on Example Domain and W3C, with scores of 70 and 91. [Example Domain](https://example.com/) · [W3C](https://www.w3.org/)
+
 ## Scoring 1.5 follow-up
 
 The production fetcher now selects and records the document encoding before the analyzer reads text. Supported sources include the byte-order mark, HTTP charset, early HTML meta and XML encoding signals. The report explains the selection and flags byte replacement. Undeclared responses retain a deterministic UTF-8 fallback. [Scoring rules](seo-scoring.md)
@@ -74,7 +80,7 @@ React validates the guest or operator response before creating its in-memory rep
 | Medium | Fixed mobile navigation obstructed a specialist report action. | Reserve layout clearance for the fixed navigation. Browser reflow and bottom clearance pass across tested widths. |
 | Medium | Dead keyword input and future module entries created false affordances. | Removed them. The retained controls navigate to supported routes or invoke real operations. |
 | Medium | Header and footer explanations inferred absence from missing inspection data. | Report that those areas are outside the checks. |
-| Open | HTML parser fidelity. | Source parsing has documented limits on malformed and client-rendered documents. Version 1.4 adds HTML and HTTP canonical evidence. Version 1.5 adds bounded encoding selection and byte-replacement evidence. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
+| Partial | HTML parser fidelity. | Versions 1.4 through 1.6 add HTML and HTTP canonical evidence, bounded encoding selection and inert template handling. General malformed HTML recovery and browser-rendered content remain open. [Robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) · [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) |
 | Resolved locally | A single fetch lock serialized concurrent audits. | SafeFetcher now leases one exclusive client per audit, up to the existing connection limit. Each revalidated origin and address controls its own reusable connection. Eight local callers reached 85.80 audits/s at 101 ms p95. |
 | Open | SSRF and resource behavior in hosted infrastructure. | Existing per-hop validation, private-address rejection, DNS pinning and budgets are covered by local fixtures. Deployment-specific egress, proxies and load require a staged environment. |
 

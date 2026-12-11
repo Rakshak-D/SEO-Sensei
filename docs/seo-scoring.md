@@ -1,6 +1,6 @@
 # Deterministic SEO scoring
 
-SEO Sensei uses deterministic scoring model version `1.5`. The score is a bounded engineering heuristic for the checks and fetch signals listed below. It is not a search-ranking prediction and does not establish current index status, traffic, user experience, or rich-result eligibility.
+SEO Sensei uses deterministic scoring model version `1.6`. The score summarizes the fetched evidence for the checks below. Search rankings, current index status, traffic, user experience and rich-result eligibility require separate evidence.
 
 ## Categories and weights
 
@@ -23,6 +23,11 @@ The eight weights still sum to 100. The score calculation is unchanged from vers
 4. Sum the rounded category contributions, round to the nearest integer, and clamp the result to `0..100`.
 
 Formally, for category `c`, `category_c = round2(weight_c * (sum(points_c) / sum(max_points_c)))`; an empty denominator uses ratio `1`. `overall = clamp(round(sum(category_c)), 0, 100)`, using Python's built-in `round` behavior (ties to even). Checks, weights, and thresholds are deterministic and use no current time, randomness, Gemini output, or network access in the scoring calculation.
+
+## Version 1.6 observations
+
+- Source observations skip HTML template fragments for page metadata, robots, hreflang, headings, anchors, images, text and JSON-LD. Canonical declarations inside templates can still appear as excluded evidence. The mixed-content check continues to count raw source matches. Script-inserted template content and declarative shadow rendering require browser rendering. [HTML template semantics](https://html.spec.whatwg.org/multipage/scripting.html#the-template-element)
+- The check IDs, score weights and response shape are stable. The workbench compares audits from the same scoring version so changes in observation rules do not appear as site changes.
 
 ## Version 1.5 observations
 

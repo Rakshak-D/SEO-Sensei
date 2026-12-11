@@ -106,7 +106,8 @@ build arguments.
 
 Anonymous guest audits also remain disabled by default. Enabling them requires
 an exact HTTPS `GUEST_APP_ORIGIN`, production Turnstile credentials, and a
-separate review of the guest quota and capacity settings. Guest quota state is
+separate review of the guest quota and capacity settings. Production startup
+rejects Cloudflare's dummy sitekeys and secrets. Guest quota state is
 process-local; production configuration additionally requires
 `WEB_CONCURRENCY=1` and `GUEST_PROCESS_LOCAL_LIMITS_CONFIRMED=true`. The
 confirmation variable is an operator attestation only. Verify the actual

@@ -109,6 +109,52 @@ def test_turnstile_test_mode_is_forbidden_in_production() -> None:
         )
 
 
+@pytest.mark.parametrize("environment", ["production", "prod"])
+@pytest.mark.parametrize(
+    ("variable", "dummy_key"),
+    [
+        ("GUEST_TURNSTILE_SITEKEY", "1x00000000000000000000AA"),
+        ("GUEST_TURNSTILE_SECRET_KEY", "1x0000000000000000000000000000000AA"),
+    ],
+    ids=["dummy-sitekey", "dummy-secret"],
+)
+def test_provider_dummy_turnstile_credentials_are_rejected_only_in_production(
+    environment: str, variable: str, dummy_key: str
+) -> None:
+    settings = {
+        "GUEST_TURNSTILE_TEST_MODE": "false",
+        "GUEST_TURNSTILE_SITEKEY": "guest-widget-sitekey",
+        "GUEST_TURNSTILE_SECRET_KEY": TURNSTILE_SECRET,
+        "GUEST_TURNSTILE_EXPECTED_HOSTNAME": "app.example.test",
+        "GUEST_TURNSTILE_ACTION": "guest_analysis",
+        "GUEST_PROCESS_LOCAL_LIMITS_CONFIRMED": "true",
+        "WEB_CONCURRENCY": "1",
+        variable: dummy_key,
+    }
+    assert not _settings(**settings).guest_turnstile_test_mode
+    with pytest.raises(ConfigurationError, match="invalid") as error:
+        _settings(**settings, APP_ENV=environment)
+    _assert_not_present(dummy_key, str(error.value), "Turnstile credential is visible in the configuration error")
+
+
+def test_invalid_guest_configuration_traceback_hides_configured_secret() -> None:
+    gemini_key = "gemini-settings-test-secret"
+    with pytest.raises(ConfigurationError) as error:
+        _settings(
+            GEMINI_API_KEY=gemini_key,
+            GUEST_TURNSTILE_TEST_MODE="false",
+            GUEST_TURNSTILE_SITEKEY="guest-widget-sitekey",
+            GUEST_TURNSTILE_SECRET_KEY=TURNSTILE_SECRET,
+            GUEST_TURNSTILE_EXPECTED_HOSTNAME="different.example.test",
+            GUEST_TURNSTILE_ACTION="guest_analysis",
+        )
+    validation_error = str(error.value.__cause__)
+    assert "hostname must exactly match" in validation_error
+    _assert_not_present(TURNSTILE_SECRET, validation_error, "Turnstile secret is visible in the validation traceback")
+    _assert_not_present(gemini_key, validation_error, "Gemini key is visible in the validation traceback")
+    assert "input_value=" not in validation_error
+
+
 def test_guest_turnstile_rejects_blank_server_secret() -> None:
     with pytest.raises(ConfigurationError, match="invalid"):
         Settings.from_environment(

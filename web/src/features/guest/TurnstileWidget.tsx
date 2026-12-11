@@ -12,7 +12,6 @@ type TurnstileWidgetOptions = {
 };
 
 type TurnstileApi = {
-  ready: (callback: () => void) => void;
   render: (container: HTMLElement, options: TurnstileWidgetOptions) => string;
   reset: (widgetId: string) => void;
   remove: (widgetId: string) => void;
@@ -111,25 +110,18 @@ export function TurnstileWidget({ sitekey, action, epoch, onReady, onSuccess, on
     let active = true;
     void loadTurnstile().then((api) => {
       if (!active || !containerRef.current) return;
-      api.ready(() => {
-        if (!active || !containerRef.current) return;
-        try {
-          const id = api.render(containerRef.current, {
-            sitekey,
-            action,
-            theme: "light",
-            size: "flexible",
-            callback: (token) => { if (active && token) onSuccess(token); },
-            "error-callback": () => { if (active) onFailure(); },
-            "expired-callback": () => { if (active) onExpired(); },
-            "timeout-callback": () => { if (active) onExpired(); },
-          });
-          widgetRef.current = { api, id };
-          onReady();
-        } catch {
-          onFailure();
-        }
+      const id = api.render(containerRef.current, {
+        sitekey,
+        action,
+        theme: "light",
+        size: "flexible",
+        callback: (token) => { if (active && token) onSuccess(token); },
+        "error-callback": () => { if (active) onFailure(); },
+        "expired-callback": () => { if (active) onExpired(); },
+        "timeout-callback": () => { if (active) onExpired(); },
       });
+      widgetRef.current = { api, id };
+      onReady();
     }).catch(() => {
       if (active) onFailure();
     });

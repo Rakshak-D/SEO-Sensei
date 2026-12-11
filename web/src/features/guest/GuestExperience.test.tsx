@@ -526,7 +526,7 @@ describe("public guest audit journey", () => {
       | Parameters<NonNullable<Window["turnstile"]>["render"]>[1]
       | null = null;
     const api = {
-      ready: (callback: () => void) => callback(),
+      ready: vi.fn(),
       render: vi.fn(
         (
           _container: HTMLElement,

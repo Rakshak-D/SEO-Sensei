@@ -1,5 +1,11 @@
 # SEO Sensei product qualification
 
+## Turnstile browser and startup follow-up
+
+The live Cloudflare script loaded on loopback HTTPS, but the widget stayed empty because the browser waited for a readiness callback after the script had already loaded. The workbench now renders from the loaded API. A browser run with Cloudflare's public test keys received a token, submitted it through the guest form, and displayed the expected recovery message after HTTP 403. The live test response reported `example.com` without an action, so the application rejected it under the configured hostname and action checks. Successful verification with a production widget remains unverified. [Desktop widget](../web/review/product-qualification/turnstile-widget-desktop.png) · [Mobile widget](../web/review/product-qualification/turnstile-widget-mobile.png) · [Cloudflare test response](https://developers.cloudflare.com/turnstile/troubleshooting/testing/#validation-response)
+
+Production startup now rejects documented dummy credentials and omits input values from configuration tracebacks. A startup probe verified the refusal and confirmed that no supplied credential values appeared in the exception. Python 3.11 and 3.12 each passed 482 tests with one POSIX-only skip. Ruff, mypy, and repository security checks passed. All 24 local Chromium tests passed. The web unit suite reported timeouts while the browser and Docker checks were running concurrently. A separate run with two Vitest workers passed all 91 tests.
+
 ## Gemini request and response follow-up
 
 The pinned Google Gen AI SDK now sends each operation's task and application rules as a system instruction. The user message contains the serialized input data. The regression test inspects the SDK's actual request body with an isolated transport and checks that fetched text stays in the user message. The default `gemini-3.8-flash` remains a documented stable model with structured output. [AI integration](ai-integration.md) · [Google model reference](https://aistudio.google.com/docs/models/gemini-3.8-flash)

@@ -173,6 +173,10 @@ action. A bounded five-minute digest replay guard rejects token reuse. Provider
 errors, timeouts, replay, mismatched host/action, and failed challenges are
 handled before any page fetch. Test bypass is restricted to `APP_ENV=test`, or
 development with a loopback HTTPS origin; it cannot be selected in production.
+Production startup also rejects Cloudflare's documented dummy sitekeys and
+secrets. A dummy Siteverify reply omits the configured action and uses a fixed
+hostname, so production hostname and action verification requires a real
+widget and its matching secret. [Cloudflare testing guidance](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
 
 S1-C exposes no Gemini, PageSpeed Insights, article, boost, or other paid route.
 Guest paid-feature budget is zero. The 250/day deterministic request ceiling is

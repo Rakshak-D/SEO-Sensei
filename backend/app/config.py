@@ -16,6 +16,24 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
 
+_TURNSTILE_TEST_SITEKEYS = frozenset(
+    {
+        "1x00000000000000000000AA",
+        "2x00000000000000000000AB",
+        "1x00000000000000000000BB",
+        "2x00000000000000000000BB",
+        "3x00000000000000000000FF",
+    }
+)
+_TURNSTILE_TEST_SECRETS = frozenset(
+    {
+        "1x0000000000000000000000000000000AA",
+        "2x0000000000000000000000000000000AA",
+        "3x0000000000000000000000000000000AA",
+    }
+)
+
+
 class ConfigurationError(RuntimeError):
     """Raised when required production configuration is missing or invalid."""
 
@@ -23,7 +41,7 @@ class ConfigurationError(RuntimeError):
 class Settings(BaseModel):
     """Application settings loaded from environment variables."""
 
-    model_config = ConfigDict(extra="ignore", frozen=True)
+    model_config = ConfigDict(extra="ignore", frozen=True, hide_input_in_errors=True)
 
     environment: str = Field(default="development", min_length=1, max_length=32)
     gemini_api_key: str | None = Field(default=None, min_length=1)
@@ -286,8 +304,10 @@ class Settings(BaseModel):
         ):
             raise ValueError("Guest audits require complete Turnstile verification settings.")
 
-        if self.guest_turnstile_sitekey and not self.guest_turnstile_sitekey.strip():
+        sitekey = self.guest_turnstile_sitekey or ""
+        if sitekey and not sitekey.strip():
             raise ValueError("Guest Turnstile sitekey is invalid.")
+        secret_value = ""
         if self.guest_turnstile_secret_key is not None:
             secret_value = self.guest_turnstile_secret_key.get_secret_value()
             if not secret_value.strip() or len(secret_value) > 512:
@@ -301,10 +321,13 @@ class Settings(BaseModel):
         if self.guest_turnstile_action and not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", self.guest_turnstile_action):
             raise ValueError("Guest Turnstile action is invalid.")
 
-        if self.environment in {"production", "prod"} and not self.guest_process_local_limits_confirmed:
-            raise ValueError("Production guest audits require verified single-process topology confirmation.")
-        if self.environment in {"production", "prod"} and self.guest_runtime_worker_count != 1:
-            raise ValueError("Production guest audits require exactly one API worker.")
+        if self.environment in {"production", "prod"}:
+            if sitekey.strip() in _TURNSTILE_TEST_SITEKEYS or secret_value.strip() in _TURNSTILE_TEST_SECRETS:
+                raise ValueError("Production guest audits require non-test Turnstile credentials.")
+            if not self.guest_process_local_limits_confirmed:
+                raise ValueError("Production guest audits require verified single-process topology confirmation.")
+            if self.guest_runtime_worker_count != 1:
+                raise ValueError("Production guest audits require exactly one API worker.")
         return self
 
     @classmethod

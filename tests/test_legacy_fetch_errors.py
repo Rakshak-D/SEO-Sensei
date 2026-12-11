@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.ai.models import SEOBoostResult
 from backend.app.config import get_settings
 from backend.app.security.errors import FetchErrorCode
 from backend.app.seo.engine import analyze_html
@@ -70,9 +71,9 @@ class FakeGeminiService:
     def __init__(self) -> None:
         self.boost_calls = 0
 
-    async def generate_boost(self, analysis, *, request_id: str | None = None) -> dict[str, str]:
+    async def generate_boost(self, analysis, *, request_id: str | None = None) -> SEOBoostResult:
         self.boost_calls += 1
-        return {"suggested_description": "A clear description for the analyzed page."}
+        return SEOBoostResult(suggested_description="A clear description for the analyzed page.")
 
     async def aclose(self) -> None:
         return None

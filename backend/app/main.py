@@ -464,7 +464,7 @@ async def generate_article(payload: ArticleGenerationRequest, request: Request) 
             payload,
             request_id=getattr(request.state, "request_id", None),
         )
-        return ArticleGenerationResponse.model_validate(result)
+        return ArticleGenerationResponse.model_validate(result.model_dump())
     except AIServiceError:
         raise APIError(UPSTREAM_AI_UNAVAILABLE, "Article generation is temporarily unavailable.", 503)
     except APIError:
@@ -495,7 +495,7 @@ async def post_boost_seo(payload: SEOBoostRequest, request: Request) -> SEOBoost
             analysis,
             request_id=getattr(request.state, "request_id", None),
         )
-        return SEOBoostResponse.model_validate(result)
+        return SEOBoostResponse.model_validate(result.model_dump())
     except AIServiceError:
         raise APIError(UPSTREAM_AI_UNAVAILABLE, "SEO boost suggestions are temporarily unavailable.", 503)
     except APIError:

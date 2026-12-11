@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.ai.models import ArticleGenerationResult, SEOBoostResult
 from backend.app.config import get_settings
 from backend.app.seo.engine import analyze_html
 from backend.app.seo.models import FetchMetadata
@@ -388,10 +389,10 @@ def test_valid_legacy_json_requests_still_reach_existing_handlers(main_module, m
 
     class FakeAI:
         async def generate_article(self, payload, *, request_id=None):
-            return {"title": "Generated title", "content": "Generated article text.", "seo_suggestions": []}
+            return ArticleGenerationResult(title="Generated title", content="Generated article text.")
 
         async def generate_boost(self, analysis, *, request_id=None):
-            return {"suggested_description": "A concise, useful description for this page."}
+            return SEOBoostResult(suggested_description="A concise, useful description for this page.")
 
         async def aclose(self):
             return None

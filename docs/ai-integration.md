@@ -37,7 +37,7 @@ Prompts are limited by `MAX_AI_INPUT_SIZE`; provider output is limited by `MAX_A
 
 Each provider recommendation must cite a warning or failed check ID from the supplied context. The API fills the issue label and evidence from that deterministic check. The explanation and proposed action remain generated suggestions.
 
-Recommendation prompts receive a compact JSON summary: deterministic score/category points, failed and warning checks, bounded evidence, metadata, structural counts, and lexical summaries. Page-derived values are explicitly labeled untrusted data. The system instruction says that embedded instructions cannot change behavior, schema, tool use, or security policy.
+Recommendation requests send a compact JSON summary containing score and category points, failed and warning checks, bounded evidence, metadata, structural counts, and lexical summaries. The SDK sends task instructions in Gemini's system field and the labeled input data in the user message. All three operations use this separation. The application still validates the returned structure and matches recommendations against the measured checks. [Google Gen AI SDK](https://googleapis.github.io/python-genai/#google.genai.types.GenerateContentConfig.system_instruction)
 
 ## Timeouts and failures
 
@@ -49,7 +49,10 @@ URL analysis can request optional recommendations. A failure returns a typed sta
 
 `GEMINI_API_KEY` is optional for deterministic analysis. `GEMINI_MODEL` is
 server-side configuration and defaults to `gemini-3.8-flash`; clients cannot
-select a model. AI features additionally use
+select a model. Google lists this model as stable and supports structured
+output. [Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash)
+
+AI features additionally use
 `AI_REQUEST_TIMEOUT_SECONDS`, `AI_RETRY_COUNT`, `AI_RETRY_BACKOFF_SECONDS`,
 `AI_MAX_CONCURRENCY`, `MAX_AI_INPUT_SIZE`, `MAX_AI_OUTPUT_SIZE`,
 `MAX_AI_RECOMMENDATION_COUNT`, and `MAX_AI_RECOMMENDATION_LENGTH`. Values and

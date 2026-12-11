@@ -1,5 +1,11 @@
 # SEO Sensei product qualification
 
+## Gemini request and response follow-up
+
+The pinned Google Gen AI SDK now sends each operation's task and application rules as a system instruction. The user message contains the serialized input data. The regression test inspects the SDK's actual request body with an isolated transport and checks that fetched text stays in the user message. The default `gemini-3.8-flash` remains a documented stable model with structured output. [AI integration](ai-integration.md) · [Google model reference](https://aistudio.google.com/docs/models/gemini-3.8-flash)
+
+Article generation and metadata boost previously returned HTTP 500 after receiving a valid typed result. The routes now validate the serialized fields against the same public response schemas. The regression tests exercise typed service results. A separate authenticated API run used the real SDK with controlled provider HTTP responses and fetched Example Domain through the production transport. Recommendations, article generation and boost all returned HTTP 200. The dashboard client parsed both AI-only responses. The audit score was identical with and without recommendations, and the recommendation evidence matched an observed check. Python 3.11 and 3.12 each passed 477 tests with one POSIX-only skip. Ruff, mypy and repository security checks passed. Live Gemini generation and output quality remain unverified.
+
 ## Production Compose and ingress follow-up
 
 A fresh production-mode Compose run failed because Docker assigned Caddy's fixed address, `172.30.0.2`, to the API before Caddy started. An API-first replay confirmed the address and reproduced Caddy's startup error. The Compose network now allocates dynamic addresses from `172.30.0.128/25`. The API still trusts only Caddy's fixed address. Existing installations need a scheduled network recreation that preserves Caddy's volumes. [Deployment guide](deployment.md)

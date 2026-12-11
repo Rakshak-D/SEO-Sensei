@@ -38,8 +38,10 @@ not raise application limits merely because memory is available.
 
 The runtime images use multi-architecture base images:
 
-- `python:3.11.11-slim-bookworm` for API and dashboard.
-- `caddy:2.10.2-alpine` for ingress.
+- `python:3.11.18-slim-bookworm` for API and dashboard.
+- `caddy:2.11.9-alpine` for ingress.
+
+The Dockerfiles pin both image indexes by digest.
 
 The Python dependencies are installed during image build and the application
 contains no x86-specific native code. Build and verify on the target platform:

@@ -3,7 +3,10 @@
   "scannerImageDigest": "sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
   "databaseUpdatedAt": "2026-12-11T12:42:25.5619691+05:30",
   "baselineCommit": "b0a05bc",
-  "platform": "linux/amd64",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
   "scope": "Installed operating system packages",
   "images": [
     {
@@ -94,7 +97,8 @@
           "FixedVersion": null,
           "Status": "will_not_fix"
         }
-      ]
+      ],
+      "platform": "linux/amd64"
     },
     {
       "image": "updated-api",
@@ -135,7 +139,8 @@
           "FixedVersion": null,
           "Status": "will_not_fix"
         }
-      ]
+      ],
+      "platform": "linux/amd64"
     },
     {
       "image": "baseline-dashboard",
@@ -225,7 +230,8 @@
           "FixedVersion": null,
           "Status": "will_not_fix"
         }
-      ]
+      ],
+      "platform": "linux/amd64"
     },
     {
       "image": "updated-dashboard",
@@ -266,7 +272,8 @@
           "FixedVersion": null,
           "Status": "will_not_fix"
         }
-      ]
+      ],
+      "platform": "linux/amd64"
     },
     {
       "image": "baseline-web",
@@ -307,7 +314,8 @@
           "FixedVersion": "3.5.6-r0",
           "Status": "fixed"
         }
-      ]
+      ],
+      "platform": "linux/amd64"
     },
     {
       "image": "final-web",
@@ -333,7 +341,8 @@
         "LOW": 0,
         "UNKNOWN": 0
       },
-      "critical": []
+      "critical": [],
+      "platform": "linux/amd64"
     },
     {
       "image": "trixie-api",
@@ -359,7 +368,8 @@
         "LOW": 0,
         "UNKNOWN": 0
       },
-      "critical": []
+      "critical": [],
+      "platform": "linux/amd64"
     },
     {
       "image": "trixie-dashboard",
@@ -377,6 +387,85 @@
         "MEDIUM": 55,
         "LOW": 68,
         "UNKNOWN": 18
+      },
+      "findingsWithFixedVersion": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "critical": [],
+      "platform": "linux/amd64"
+    },
+    {
+      "image": "trixie-arm64-api",
+      "platform": "linux/arm64",
+      "imageConfigDigest": "sha256:682fc6f310340186b9eae66181393a36b7fa9de546d8596688d8a5d428197692",
+      "verification": "Direct scan",
+      "os": {
+        "Family": "debian",
+        "Name": "13.8"
+      },
+      "installedOsPackages": 87,
+      "findings": {
+        "CRITICAL": 0,
+        "HIGH": 47,
+        "MEDIUM": 55,
+        "LOW": 68,
+        "UNKNOWN": 18
+      },
+      "findingsWithFixedVersion": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "critical": []
+    },
+    {
+      "image": "trixie-arm64-dashboard",
+      "platform": "linux/arm64",
+      "imageConfigDigest": "sha256:73c6e238cdf606bd0077dbc3fd3f20eb3279c5d1d806ea9b85ab38c7374f68e2",
+      "verification": "Direct scan",
+      "os": {
+        "Family": "debian",
+        "Name": "13.8"
+      },
+      "installedOsPackages": 87,
+      "findings": {
+        "CRITICAL": 0,
+        "HIGH": 47,
+        "MEDIUM": 55,
+        "LOW": 68,
+        "UNKNOWN": 18
+      },
+      "findingsWithFixedVersion": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "critical": []
+    },
+    {
+      "image": "trixie-arm64-web",
+      "platform": "linux/arm64",
+      "imageConfigDigest": "sha256:a3e231622a39cd075422e4897a76e8654b02877ba30d0cd9c31d93e4bafb25df",
+      "verification": "Direct scan",
+      "os": {
+        "Family": "alpine",
+        "Name": "3.24.4"
+      },
+      "installedOsPackages": 32,
+      "findings": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
       },
       "findingsWithFixedVersion": {
         "CRITICAL": 0,

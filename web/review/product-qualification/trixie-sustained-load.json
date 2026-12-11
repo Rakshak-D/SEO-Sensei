@@ -1,0 +1,505 @@
+{
+  "checkout": "01e53e4aee24923ffa683e96bf6353146e077eaa",
+  "measuredOn": "2026-12-11",
+  "environment": {
+    "platform": "Windows Docker Desktop, linux/amd64",
+    "engine": "29.7.2",
+    "engineVirtualCpus": 12,
+    "engineMemoryBytes": 8140308480,
+    "origin": "Controlled 60 ms loopback HTML fixture via production fetch transport",
+    "submissionModel": "Each caller waits for its current audit before submitting the next one"
+  },
+  "scheduledMeasurementScriptSha256": "c96dc00acbd7e350b43d52290529cf3c0387022092dccd3016d704ca81b686e5",
+  "runs": [
+    {
+      "probeSchedule": "One second after the previous readiness response",
+      "apiImageId": "sha256:5d53765b0439acbac4605c7bc9c2e4eabe494e5dfb6ccfdad61888c71a046718",
+      "caddyImageId": "sha256:dd0c29fc486839fa0a86b0bb01abffeed5dfc360543eafd54710a7e7c495bb10",
+      "measurements": {
+        "node": "v24.14.0",
+        "guest": {
+          "statuses": [
+            200,
+            200,
+            429,
+            429
+          ],
+          "validReports": 2,
+          "retryAfterSeconds": [
+            1,
+            1
+          ],
+          "rejectedVisitorRecovered": true
+        },
+        "phases": [
+          {
+            "fixturePath": "/audit",
+            "concurrency": 1,
+            "windowSeconds": 15,
+            "elapsedSeconds": 15.03,
+            "requests": 221,
+            "successful": 221,
+            "successfulPerSecond": 14.7,
+            "errors": {},
+            "latencyMs": {
+              "p50": 67.51,
+              "p95": 70.03,
+              "p99": 79.57,
+              "max": 93.05
+            },
+            "fetchMs": {
+              "p50": 62.11,
+              "p95": 63.03,
+              "p99": 64,
+              "max": 67.61
+            },
+            "sizesBytes": {
+              "sourceHtml": 5590,
+              "reportJson": 16617,
+              "responseWire": 3626
+            },
+            "readiness": {
+              "samples": 15,
+              "failures": 0,
+              "latencyMs": {
+                "p50": 2.58,
+                "p95": 27.03,
+                "p99": 27.03,
+                "max": 27.03
+              }
+            },
+            "dockerApiSamples": [
+              "8.19% 83.4MiB / 7.581GiB",
+              "9.88% 83.85MiB / 7.581GiB",
+              "7.54% 83.63MiB / 7.581GiB"
+            ]
+          },
+          {
+            "fixturePath": "/audit",
+            "concurrency": 4,
+            "windowSeconds": 60,
+            "elapsedSeconds": 60.06,
+            "requests": 3157,
+            "successful": 3157,
+            "successfulPerSecond": 52.56,
+            "errors": {},
+            "latencyMs": {
+              "p50": 75.45,
+              "p95": 80.96,
+              "p99": 90.13,
+              "max": 106.87
+            },
+            "fetchMs": {
+              "p50": 68.39,
+              "p95": 72.21,
+              "p99": 78.54,
+              "max": 91.72
+            },
+            "sizesBytes": {
+              "sourceHtml": 5590,
+              "reportJson": 16617,
+              "responseWire": 3625
+            },
+            "readiness": {
+              "samples": 60,
+              "failures": 0,
+              "latencyMs": {
+                "p50": 2.94,
+                "p95": 10.07,
+                "p99": 17.89,
+                "max": 17.89
+              }
+            },
+            "dockerApiSamples": [
+              "19.65% 84.24MiB / 7.581GiB",
+              "22.80% 84.79MiB / 7.581GiB",
+              "21.00% 84.07MiB / 7.581GiB",
+              "20.04% 84.83MiB / 7.581GiB",
+              "19.59% 84.33MiB / 7.581GiB",
+              "23.29% 84.61MiB / 7.581GiB",
+              "22.51% 84.17MiB / 7.581GiB",
+              "20.91% 84.41MiB / 7.581GiB",
+              "25.48% 84.18MiB / 7.581GiB",
+              "20.32% 83.96MiB / 7.581GiB",
+              "21.42% 84.21MiB / 7.581GiB",
+              "20.72% 85.25MiB / 7.581GiB"
+            ]
+          },
+          {
+            "fixturePath": "/audit",
+            "concurrency": 8,
+            "windowSeconds": 90,
+            "elapsedSeconds": 90.05,
+            "requests": 7816,
+            "successful": 7816,
+            "successfulPerSecond": 86.79,
+            "errors": {},
+            "latencyMs": {
+              "p50": 92.11,
+              "p95": 99.65,
+              "p99": 111.77,
+              "max": 148.5
+            },
+            "fetchMs": {
+              "p50": 77.64,
+              "p95": 83.48,
+              "p99": 92.15,
+              "max": 112.06
+            },
+            "sizesBytes": {
+              "sourceHtml": 5590,
+              "reportJson": 16617,
+              "responseWire": 3625
+            },
+            "readiness": {
+              "samples": 89,
+              "failures": 0,
+              "latencyMs": {
+                "p50": 2.74,
+                "p95": 19.53,
+                "p99": 31.71,
+                "max": 31.71
+              }
+            },
+            "dockerApiSamples": [
+              "36.25% 84.38MiB / 7.581GiB",
+              "33.68% 84.66MiB / 7.581GiB",
+              "42.33% 84.88MiB / 7.581GiB",
+              "50.09% 84.73MiB / 7.581GiB",
+              "51.23% 84.75MiB / 7.581GiB",
+              "51.30% 84.77MiB / 7.581GiB",
+              "51.35% 84.25MiB / 7.581GiB",
+              "49.91% 84.84MiB / 7.581GiB",
+              "48.06% 95.65MiB / 7.581GiB",
+              "34.66% 84.59MiB / 7.581GiB",
+              "37.30% 84.11MiB / 7.581GiB",
+              "34.46% 84.56MiB / 7.581GiB",
+              "35.33% 84.34MiB / 7.581GiB",
+              "36.06% 84.36MiB / 7.581GiB",
+              "35.53% 84.61MiB / 7.581GiB",
+              "36.71% 84.88MiB / 7.581GiB",
+              "34.98% 84.64MiB / 7.581GiB",
+              "38.36% 84.39MiB / 7.581GiB"
+            ]
+          },
+          {
+            "fixturePath": "/large",
+            "concurrency": 4,
+            "windowSeconds": 30,
+            "elapsedSeconds": 30.11,
+            "requests": 1148,
+            "successful": 1148,
+            "successfulPerSecond": 38.13,
+            "errors": {},
+            "latencyMs": {
+              "p50": 104.22,
+              "p95": 109.74,
+              "p99": 122.87,
+              "max": 145.29
+            },
+            "fetchMs": {
+              "p50": 81.52,
+              "p95": 91.84,
+              "p99": 96.05,
+              "max": 122.76
+            },
+            "sizesBytes": {
+              "sourceHtml": 281597,
+              "reportJson": 16634,
+              "responseWire": 3633
+            },
+            "readiness": {
+              "samples": 30,
+              "failures": 0,
+              "latencyMs": {
+                "p50": 3.25,
+                "p95": 28.69,
+                "p99": 29.5,
+                "max": 29.5
+              }
+            },
+            "dockerApiSamples": [
+              "43.42% 85.91MiB / 7.581GiB",
+              "42.43% 86.12MiB / 7.581GiB",
+              "41.06% 86.15MiB / 7.581GiB",
+              "42.33% 85.15MiB / 7.581GiB",
+              "44.94% 85.63MiB / 7.581GiB",
+              "41.96% 85.89MiB / 7.581GiB"
+            ]
+          }
+        ],
+        "lexical": {
+          "status": 200,
+          "validReport": true,
+          "visibleWords": 100003,
+          "solarCount": 100001,
+          "termLengths": [
+            5,
+            80
+          ]
+        }
+      }
+    },
+    {
+      "probeSchedule": "Every second from window start with missed slots counted",
+      "apiImageId": "sha256:9af11a6a3aec8734f70cea8b9615ecd42499f4c55b2d1e0acd8db1844289a43a",
+      "caddyImageId": "sha256:6e9f2955b74775ec51a0313594bb036c2a066542de762d2cb53eaf0a660ff33d",
+      "measurements": {
+        "node": "v24.14.0",
+        "guest": {
+          "statuses": [
+            200,
+            200,
+            429,
+            429
+          ],
+          "validReports": 2,
+          "retryAfterSeconds": [
+            1,
+            1
+          ],
+          "rejectedVisitorRecovered": true
+        },
+        "phases": [
+          {
+            "fixturePath": "/audit",
+            "concurrency": 1,
+            "windowSeconds": 15,
+            "elapsedSeconds": 15.01,
+            "requests": 221,
+            "successful": 221,
+            "successfulPerSecond": 14.72,
+            "errors": {},
+            "latencyMs": {
+              "p50": 67.56,
+              "p95": 69.55,
+              "p99": 70.44,
+              "max": 88.36
+            },
+            "fetchMs": {
+              "p50": 62.11,
+              "p95": 62.96,
+              "p99": 63.13,
+              "max": 63.39
+            },
+            "sizesBytes": {
+              "sourceHtml": 5590,
+              "reportJson": 16617,
+              "responseWire": 3626
+            },
+            "readiness": {
+              "plannedSamples": 15,
+              "samples": 15,
+              "missed": 0,
+              "failures": 0,
+              "latencyMs": {
+                "p50": 2.69,
+                "p95": 19.44,
+                "p99": 19.44,
+                "max": 19.44
+              },
+              "scheduledLatencyMs": {
+                "p50": 11.17,
+                "p95": 20.39,
+                "p99": 20.39,
+                "max": 20.39
+              }
+            },
+            "dockerApiSamples": [
+              "8.32% 64.98MiB / 7.581GiB",
+              "7.61% 65.48MiB / 7.581GiB",
+              "8.19% 64.74MiB / 7.581GiB"
+            ]
+          },
+          {
+            "fixturePath": "/audit",
+            "concurrency": 4,
+            "windowSeconds": 60,
+            "elapsedSeconds": 60.04,
+            "requests": 3089,
+            "successful": 3089,
+            "successfulPerSecond": 51.45,
+            "errors": {},
+            "latencyMs": {
+              "p50": 76.51,
+              "p95": 86.05,
+              "p99": 95.57,
+              "max": 119.62
+            },
+            "fetchMs": {
+              "p50": 68.94,
+              "p95": 74.29,
+              "p99": 80.81,
+              "max": 106.75
+            },
+            "sizesBytes": {
+              "sourceHtml": 5590,
+              "reportJson": 16617,
+              "responseWire": 3625
+            },
+            "readiness": {
+              "plannedSamples": 60,
+              "samples": 60,
+              "missed": 0,
+              "failures": 0,
+              "latencyMs": {
+                "p50": 3.02,
+                "p95": 11.39,
+                "p99": 21.91,
+                "max": 21.91
+              },
+              "scheduledLatencyMs": {
+                "p50": 10.75,
+                "p95": 21.01,
+                "p99": 29.87,
+                "max": 29.87
+              }
+            },
+            "dockerApiSamples": [
+              "21.19% 66.32MiB / 7.581GiB",
+              "20.90% 65.34MiB / 7.581GiB",
+              "25.82% 65.12MiB / 7.581GiB",
+              "24.17% 65.61MiB / 7.581GiB",
+              "29.07% 64.89MiB / 7.581GiB",
+              "24.66% 65.39MiB / 7.581GiB",
+              "22.94% 65.14MiB / 7.581GiB",
+              "22.58% 64.91MiB / 7.581GiB",
+              "21.68% 65.64MiB / 7.581GiB",
+              "19.96% 65.15MiB / 7.581GiB",
+              "22.32% 65.66MiB / 7.581GiB",
+              "20.63% 65.43MiB / 7.581GiB"
+            ]
+          },
+          {
+            "fixturePath": "/audit",
+            "concurrency": 8,
+            "windowSeconds": 90,
+            "elapsedSeconds": 90.09,
+            "requests": 7775,
+            "successful": 7775,
+            "successfulPerSecond": 86.3,
+            "errors": {},
+            "latencyMs": {
+              "p50": 92.62,
+              "p95": 100.81,
+              "p99": 114.13,
+              "max": 140.06
+            },
+            "fetchMs": {
+              "p50": 77.73,
+              "p95": 83.98,
+              "p99": 93.61,
+              "max": 112.09
+            },
+            "sizesBytes": {
+              "sourceHtml": 5590,
+              "reportJson": 16617,
+              "responseWire": 3625
+            },
+            "readiness": {
+              "plannedSamples": 90,
+              "samples": 90,
+              "missed": 0,
+              "failures": 0,
+              "latencyMs": {
+                "p50": 2.92,
+                "p95": 19.14,
+                "p99": 22.96,
+                "max": 22.96
+              },
+              "scheduledLatencyMs": {
+                "p50": 11.23,
+                "p95": 24.91,
+                "p99": 32.64,
+                "max": 32.64
+              }
+            },
+            "dockerApiSamples": [
+              "49.78% 65.6MiB / 7.581GiB",
+              "51.82% 65.41MiB / 7.581GiB",
+              "59.07% 65.65MiB / 7.581GiB",
+              "56.58% 65.68MiB / 7.581GiB",
+              "53.45% 65.27MiB / 7.581GiB",
+              "52.76% 66.5MiB / 7.581GiB",
+              "42.00% 75.31MiB / 7.581GiB",
+              "33.54% 65.48MiB / 7.581GiB",
+              "38.46% 65.76MiB / 7.581GiB",
+              "35.57% 65.98MiB / 7.581GiB",
+              "36.21% 65.8MiB / 7.581GiB",
+              "35.50% 65.56MiB / 7.581GiB",
+              "35.62% 66.26MiB / 7.581GiB",
+              "35.25% 65.78MiB / 7.581GiB",
+              "37.99% 65.53MiB / 7.581GiB",
+              "36.22% 65.12MiB / 7.581GiB",
+              "38.06% 66.56MiB / 7.581GiB",
+              "36.12% 66.08MiB / 7.581GiB"
+            ]
+          },
+          {
+            "fixturePath": "/large",
+            "concurrency": 4,
+            "windowSeconds": 30,
+            "elapsedSeconds": 30.08,
+            "requests": 1152,
+            "successful": 1152,
+            "successfulPerSecond": 38.3,
+            "errors": {},
+            "latencyMs": {
+              "p50": 103.89,
+              "p95": 109,
+              "p99": 116.25,
+              "max": 124.61
+            },
+            "fetchMs": {
+              "p50": 81.34,
+              "p95": 91.3,
+              "p99": 94.84,
+              "max": 110.96
+            },
+            "sizesBytes": {
+              "sourceHtml": 281597,
+              "reportJson": 16634,
+              "responseWire": 3636
+            },
+            "readiness": {
+              "plannedSamples": 30,
+              "samples": 30,
+              "missed": 0,
+              "failures": 0,
+              "latencyMs": {
+                "p50": 3.13,
+                "p95": 35.71,
+                "p99": 36.41,
+                "max": 36.41
+              },
+              "scheduledLatencyMs": {
+                "p50": 11.83,
+                "p95": 40.7,
+                "p99": 47.21,
+                "max": 47.21
+              }
+            },
+            "dockerApiSamples": [
+              "43.31% 66.87MiB / 7.581GiB",
+              "41.15% 66.33MiB / 7.581GiB",
+              "43.01% 66.8MiB / 7.581GiB",
+              "40.44% 66.08MiB / 7.581GiB",
+              "40.90% 66.11MiB / 7.581GiB",
+              "43.38% 66.83MiB / 7.581GiB"
+            ]
+          }
+        ],
+        "lexical": {
+          "status": 200,
+          "validReport": true,
+          "visibleWords": 100003,
+          "solarCount": 100001,
+          "termLengths": [
+            5,
+            80
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -179,6 +179,11 @@ fetch transport, byte limit, decoder, analyzer, API response models and Caddy
 ingress execute normally. The load overlay raises the authenticated request
 budget for measurement. Guest limits stay at their defaults.
 
+Readiness probes are scheduled once per second from the start of each window.
+The report counts scheduled probes, sent probes and missed slots. It records
+HTTPS response latency and elapsed time from the scheduled probe time separately.
+A probe does not start if its entire one-second slot has already elapsed.
+
 The report records successful throughput, response and fetch latency percentiles,
 HTML and report sizes, readiness samples, API container CPU and memory samples,
 and the admission and retry outcome for a four-visitor guest burst. After the

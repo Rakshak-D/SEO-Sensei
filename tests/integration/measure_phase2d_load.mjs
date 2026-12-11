@@ -90,15 +90,27 @@ async function measure(concurrency, seconds, fixturePath = "/audit") {
       }
     }
   });
+  let missedReadinessSamples = 0;
   const readinessProbe = (async () => {
-    while (performance.now() < deadline) {
+    for (let second = 0; second < seconds; second++) {
+      const scheduled = started + second * 1000;
+      const remaining = scheduled - performance.now();
+      if (remaining > 0) await delay(remaining);
+      const dispatched = performance.now();
+      if (dispatched >= scheduled + 1000) {
+        missedReadinessSamples++;
+        continue;
+      }
       try {
         const result = await call(apiHost, "/ready");
-        readiness.push({ ms: result.ms, ok: result.status === 200 && result.data.status === "ok" });
+        readiness.push({
+          ms: result.ms,
+          scheduledMs: performance.now() - scheduled,
+          ok: result.status === 200 && result.data.status === "ok",
+        });
       } catch {
-        readiness.push({ ms: 0, ok: false });
+        readiness.push({ ok: false });
       }
-      await delay(Math.min(1000, Math.max(0, deadline - performance.now())));
     }
   })();
   const resourceProbe = (async () => {
@@ -113,6 +125,7 @@ async function measure(concurrency, seconds, fixturePath = "/audit") {
   const [elapsedSeconds] = await Promise.all([workerTime, readinessProbe, resourceProbe]);
   const successful = attempts.filter((sample) => sample.status === 200);
   const failures = attempts.filter((sample) => sample.status !== 200);
+  const successfulReadiness = readiness.filter((sample) => sample.ok);
   return {
     fixturePath, concurrency, windowSeconds: seconds, elapsedSeconds: +elapsedSeconds.toFixed(2),
     requests: attempts.length, successful: successful.length,
@@ -123,8 +136,14 @@ async function measure(concurrency, seconds, fixturePath = "/audit") {
     fetchMs: latency(successful.map((sample) => sample.fetchMs)),
     sizesBytes: successful.length ? { sourceHtml: successful[0].htmlBytes,
       reportJson: successful[0].jsonBytes, responseWire: successful[0].wireBytes } : null,
-    readiness: { samples: readiness.length, failures: readiness.filter((sample) => !sample.ok).length,
-      latencyMs: latency(readiness.filter((sample) => sample.ok).map((sample) => sample.ms)) },
+    readiness: {
+      plannedSamples: seconds,
+      samples: readiness.length,
+      missed: missedReadinessSamples,
+      failures: readiness.length - successfulReadiness.length,
+      latencyMs: latency(successfulReadiness.map((sample) => sample.ms)),
+      scheduledLatencyMs: latency(successfulReadiness.map((sample) => sample.scheduledMs)),
+    },
     dockerApiSamples: dockerSamples,
   };
 }

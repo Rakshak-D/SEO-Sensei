@@ -12,6 +12,19 @@ The browser harness reproduced a missing local CA immediately after Compose star
 
 All three Linux ARM64 images built and started under Docker Desktop emulation on the Windows AMD64 host. Caddy served local HTTPS, and liveness and readiness returned HTTP 200. The same public-page audit returned 23 checks with score 70, and Streamlit rendered ten metrics against the ARM64 API. Both Python containers reported `aarch64`, ran under UID 10001 and passed dependency consistency checks. The direct ARM64 scans matched the current AMD64 result. Caddy had zero OS findings, and each Debian image had zero critical and 47 high findings without reported fixed versions. Native ARM64 hardware and hosted ingress remain unverified. [Image scan evidence](../web/review/product-qualification/runtime-image-scan.json)
 
+## Sustained HTTPS load on Debian 13
+
+Two 195-second runs used the same API and Caddy image layers and the same 60 ms loopback origin. The original probe loop waited one second after each readiness response and sent 194 probes. The revised harness scheduled one probe per second from each window's start and reported any missed slots. It completed 12,237 valid audits and all 195 planned probes without failures or missed slots.
+
+| HTML size | Callers | Window | Audits/s | Audit p95 | Fetch p95 | Readiness p95 from scheduled time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,590 bytes | 1 | 15 s | 14.72 | 69.55 ms | 62.96 ms | 20.39 ms |
+| 5,590 bytes | 4 | 60 s | 51.45 | 86.05 ms | 74.29 ms | 21.01 ms |
+| 5,590 bytes | 8 | 90 s | 86.30 | 100.81 ms | 83.98 ms | 24.91 ms |
+| 281,597 bytes | 4 | 30 s | 38.30 | 109.00 ms | 91.30 ms | 40.70 ms |
+
+The API used 64.74–75.31 MiB across 39 container samples and peaked at 59.07% sampled CPU. In both runs, the guest burst admitted two visitors, returned HTTP 429 with a one-second retry delay to two visitors, and accepted a retry. The large lexical fixture returned the expected 100,003 visible words and 100,001 occurrences of `solar`. These runs used closed-loop callers and a controlled origin. Hosted performance, remote-origin variability and fixed offered load through HTTPS remain unverified. [Both load runs](../web/review/product-qualification/trixie-sustained-load.json) · [Reproduction command](development.md#local-sustained-load-check)
+
 ## Runtime image refresh
 
 The initial update moved the API and dashboard to Python 3.11.18 on Debian Bookworm. The web image uses Caddy 2.11.9 with Alpine 3.24.4. The Dockerfiles pin both multi-architecture image indexes. Both indexes include Linux AMD64 and ARM64 manifests. CI validates the Caddyfile from the same web image it builds. Local Caddy validation passed with both example deployment hostnames and loopback integration hostnames. [Python 3.11.18 release](https://www.python.org/downloads/release/python-31118/) · [Caddy 2.11.9 release](https://github.com/caddyserver/caddy/releases/tag/v2.11.9)
@@ -187,7 +200,7 @@ Fifty alternating runs per version produced identical serialized reports on four
 
 The repeated local HTTPS run returned 9,547 valid audits and passed all 193 readiness probes. The larger-document window delivered 27.10 audits/s, compared with 26.08 previously. Its readiness p95 was 83.06 ms, compared with 78.59 ms previously. Short-document throughput was lower across all three caller counts on this repeat. A separate audit through the same local HTTPS stack returned HTTP 200, 100,003 visible words, an exact frequency of 100,001 for `solar`, and a valid 80-code-point Unicode term. Python 3.11 and 3.12 each passed 474 tests with one POSIX-only skip. All 91 web unit tests and six default HTTPS browser tests passed. [HTTPS run](../web/review/product-qualification/lexical-load.json)
 
-An in-process diagnostic exercised the FastAPI routes at a fixed 20 large audits/s with a simulated 60 ms fetch. Readiness latency included time lost when the event loop missed a probe's scheduled start. The two baseline windows recorded 3.98 and 5.74 s p95. The two updated windows recorded 138 and 50 ms p95. This diagnostic isolates the analyzer under fixed offered load. HTTPS readiness under sustained load remains an open performance item. [Fixed-rate readiness diagnostic](../web/review/product-qualification/lexical-paired-readiness.json)
+An in-process diagnostic exercised the FastAPI routes at a fixed 20 large audits/s with a simulated 60 ms fetch. Readiness latency included time lost when the event loop missed a probe's scheduled start. The two baseline windows recorded 3.98 and 5.74 s p95. The two updated windows recorded 138 and 50 ms p95. This diagnostic isolates the analyzer under fixed offered load. The Debian 13 HTTPS run above provides a separate closed-loop readiness check. [Fixed-rate readiness diagnostic](../web/review/product-qualification/lexical-paired-readiness.json)
 
 ## Screen reader evidence
 

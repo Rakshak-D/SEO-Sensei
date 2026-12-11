@@ -6,9 +6,10 @@ import re
 from codecs import BOM_UTF8, BOM_UTF16_BE, BOM_UTF16_LE
 from dataclasses import dataclass
 from email.message import Message
-from html.parser import HTMLParser
 
 from webencodings import Encoding, UTF8, lookup
+
+from .html_source import HTMLSourceParser
 
 
 _PRESCAN_BYTES = 1024
@@ -45,14 +46,14 @@ def supported_encoding(label: str) -> Encoding | None:
     return encoding if encoding and encoding.name != "replacement" else None
 
 
-class _MetaEncodingParser(HTMLParser):
+class _MetaEncodingParser(HTMLSourceParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=False)
         self.encoding: Encoding | None = None
         self._ignored: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in {"template", "noscript", "title", "textarea"}:
+        if tag in {"template", "noscript"}:
             self._ignored.append(tag)
         if tag != "meta" or self.encoding is not None or self._ignored:
             return

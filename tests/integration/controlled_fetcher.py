@@ -33,7 +33,9 @@ WARNING_DOCUMENT = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <template><title>Reusable card</title><meta name="robots" content="noindex"></template>
 <title>Solar notes</title><meta name="description" content="Short project notes for a home solar installation.">
-</head><body><h1>Solar project notes</h1><p>Compare installation plans and ask a qualified installer about equipment, permitting, and maintenance.</p></body></html>"""
+</head><body><h1>Solar project notes</h1><p>Compare installation plans and ask a qualified installer about equipment, permitting, and maintenance.</p>
+<textarea aria-label="Project notes"><h2>Draft heading</h2><img src="/sample.png"></textarea>
+</body></html>"""
 
 NOINDEX_DOCUMENT = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

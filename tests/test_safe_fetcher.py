@@ -363,6 +363,13 @@ def test_bounded_html_is_accepted() -> None:
         ("text/html", '<meta charset="windows-1252">', "cp1252", "windows-1252", "HTML meta"),
         (
             "text/html",
+            '<textarea>Card <title> format </textarea><meta charset="windows-1252">',
+            "cp1252",
+            "windows-1252",
+            "HTML meta",
+        ),
+        (
+            "text/html",
             '<!-- <meta charset="utf-8"> --><meta content="text/html; charset=latin1" http-equiv="Content-Type">',
             "cp1252",
             "windows-1252",

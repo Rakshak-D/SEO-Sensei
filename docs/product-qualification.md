@@ -1,5 +1,11 @@
 # SEO Sensei product qualification
 
+## Scoring 1.7 follow-up
+
+The HTML source parser now preserves tag-shaped text in titles and textareas. This prevents that text from creating false robots, heading, link or image observations. The encoding scan uses the same tokenizer behavior, and titles that reach the end of the input retain their text. Chromium parsed the regression examples into the same title and structural counts as the analyzer. [Scoring rules](seo-scoring.md)
+
+Python 3.11.7 and 3.12.10 each passed 485 tests with one POSIX-only skip. Python 3.11.18 passed all 82 parser and fetcher tests using its native text-element tokenizer. Ruff, mypy and repository security checks passed. All 91 web unit tests and six local HTTPS browser tests passed. The Caddy suite included a guest audit that excluded tag-shaped textarea text from heading and image counts. Live Example Domain and W3C audits returned 23 checks each, with scores of 70 and 91. [Example Domain](https://example.com/) · [W3C](https://www.w3.org/)
+
 ## Turnstile browser and startup follow-up
 
 The live Cloudflare script loaded on loopback HTTPS, but the widget stayed empty because the browser waited for a readiness callback after the script had already loaded. The workbench now renders from the loaded API. A browser run with Cloudflare's public test keys received a token, submitted it through the guest form, and displayed the expected recovery message after HTTP 403. The live test response reported `example.com` without an action, so the application rejected it under the configured hostname and action checks. Successful verification with a production widget remains unverified. [Desktop widget](../web/review/product-qualification/turnstile-widget-desktop.png) · [Mobile widget](../web/review/product-qualification/turnstile-widget-mobile.png) · [Cloudflare test response](https://developers.cloudflare.com/turnstile/troubleshooting/testing/#validation-response)

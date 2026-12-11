@@ -1,6 +1,6 @@
 # Deterministic SEO scoring
 
-SEO Sensei uses deterministic scoring model version `1.6`. The score summarizes the fetched evidence for the checks below. Search rankings, current index status, traffic, user experience and rich-result eligibility require separate evidence.
+SEO Sensei uses deterministic scoring model version `1.7`. The score summarizes the fetched evidence for the checks below. Search rankings, current index status, traffic, user experience and rich-result eligibility require separate evidence.
 
 ## Categories and weights
 
@@ -23,6 +23,11 @@ The eight weights still sum to 100. The score calculation is unchanged from vers
 4. Sum the rounded category contributions, round to the nearest integer, and clamp the result to `0..100`.
 
 Formally, for category `c`, `category_c = round2(weight_c * (sum(points_c) / sum(max_points_c)))`; an empty denominator uses ratio `1`. `overall = clamp(round(sum(category_c)), 0, 100)`, using Python's built-in `round` behavior (ties to even). Checks, weights, and thresholds are deterministic and use no current time, randomness, Gemini output, or network access in the scoring calculation.
+
+## Version 1.7 observations
+
+- Title and textarea contents are read as text with one layer of HTML character reference decoding. Tag-shaped text inside them cannot add robots directives, headings, links or images. A title that reaches the end of the response retains its text. The early charset scan also resumes after these elements close, even if they contain tag-shaped text. [HTML parsing standard](https://html.spec.whatwg.org/multipage/parsing.html#parsing-elements-that-contain-only-text)
+- The score weights, check IDs and response shape are stable. The source parser still approximates browser parsing and does not render the page.
 
 ## Version 1.6 observations
 

@@ -90,6 +90,30 @@ def test_missing_short_and_long_metadata_is_reported() -> None:
     assert check(long_page, "meta_description").status == CheckStatus.WARNING
 
 
+def test_title_and_textarea_parse_tag_shaped_text_as_text() -> None:
+    html = """<!doctype html><html lang="en"><head>
+    <title>Compare <i>lens</i> &amp; &amp;lt; <meta name="robots" content="noindex"></title>
+    <link rel="canonical" href="https://example.com/">
+    </head><body><h1>Optics guide</h1>
+    <textarea><h4>Example form value</h4><a href="/draft">Draft</a><img src="/sample.png"></textarea>
+    <h2>Details</h2><a href="/actual">Actual link</a><img src="/actual.png" alt="Lens"></body></html>"""
+    result = analyze_html(html, "https://example.com/", fetch())
+    assert result.metadata.title == 'Compare <i>lens</i> & &lt; <meta name="robots" content="noindex">'
+    assert result.metadata.robots_directives == []
+    assert result.metadata.canonical_relationship == "valid_same_host"
+    assert result.headings.h1 == ["Optics guide"]
+    assert result.headings.h2 == ["Details"]
+    assert result.headings.hierarchy_jumps == []
+    assert result.links.total == 1
+    assert result.images.total == 1
+
+
+def test_unclosed_title_keeps_its_text_at_end_of_input() -> None:
+    result = analyze_html("<title>Draft &amp; <h1>example</h1>", "https://example.com/", fetch())
+    assert result.metadata.title == "Draft & <h1>example</h1>"
+    assert result.headings.h1 == []
+
+
 def test_headings_images_links_and_social_signals() -> None:
     html = """<html><head><meta property='og:title' content='OG'><meta name='twitter:card' content='summary'>
     <link rel='alternate' hreflang='en-US' href='/en'><link rel='alternate' hreflang='bad_value' href='/bad'>

@@ -12,10 +12,10 @@ import re
 from collections import Counter
 from collections.abc import Iterator
 from heapq import nsmallest
-from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
 from ..document_encoding import DocumentEncoding, supported_encoding
+from ..html_source import HTMLSourceParser
 from .canonical import inspect_canonicals
 from .findings import resolve_findings
 from .models import (
@@ -66,7 +66,7 @@ class _Link:
         self.text: list[str] = []
 
 
-class _SEOHTMLParser(HTMLParser):
+class _SEOHTMLParser(HTMLSourceParser):
     """Small bounded parser using only the standard library."""
 
     def __init__(self) -> None:
@@ -90,7 +90,7 @@ class _SEOHTMLParser(HTMLParser):
         self.visible_parts: list[str] = []
         self._stack: list[str] = []
         self._template_depth = 0
-        self._title_depth = 0
+        self._in_title = False
         self._heading: tuple[str, list[str]] | None = None
         self._anchor: _Link | None = None
         self._script_type: str | None = None
@@ -121,7 +121,7 @@ class _SEOHTMLParser(HTMLParser):
             self.html_lang = attr_map["lang"].strip()
         if tag == "title":
             self.title_count += 1
-            self._title_depth = len(self._stack)
+            self._in_title = True
         if tag == "meta":
             self.meta.append(attr_map)
             if self.charset is None and "charset" in attr_map and supported_encoding(attr_map["charset"]):
@@ -165,9 +165,8 @@ class _SEOHTMLParser(HTMLParser):
             return
         if tag == "head":
             self._head_finished = True
-        if tag == "title" and self._title_depth:
-            self.title_parts.extend(self._current_text_parts())
-            self._title_depth = 0
+        if tag == "title":
+            self._in_title = False
         if tag in self.headings and self._heading and self._heading[0] == tag:
             value = " ".join(self._heading[1]).strip()
             self.headings[tag].append(value)
@@ -192,7 +191,8 @@ class _SEOHTMLParser(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self._template_depth:
             return
-        if self._title_depth:
+        data = self.decode_text(data)
+        if self._in_title:
             self.title_parts.append(data)
         if self._heading is not None:
             self._heading[1].append(data)
@@ -205,9 +205,6 @@ class _SEOHTMLParser(HTMLParser):
             if data.strip():
                 self._head_finished = True
             self.visible_parts.append(data)
-
-    def _current_text_parts(self) -> list[str]:
-        return []
 
 
 def _text(parts: list[str]) -> str:

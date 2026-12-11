@@ -1,5 +1,22 @@
 # SEO Sensei product qualification
 
+## Browser rendering and keyboard focus at 200% zoom
+
+The guest workflow was measured against the built React app behind local Caddy and FastAPI. The browser submitted a controlled noindex fixture and received 23 checks in all 12 runs. Five fresh Chromium contexts per performance profile yielded these medians.
+
+| Profile | First contentful paint | Observed LCP before interaction | Form ready after session | Submit to visible Summary plus two frames |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop, 1440 CSS px | 128 ms | 128 ms | 176 ms | 63 ms |
+| Mobile emulation, 390 CSS px | 1,792 ms | 1,792 ms | 2,137 ms | 578 ms |
+
+The mobile profile used 4× CPU slowdown, 150 ms network latency, 1.6 Mbps down and 0.75 Mbps up. The performance stack raised only its disposable per-IP and global guest minute budgets to support repeated runs. Chromium accepted the disposable Caddy certificate exception. The harness independently checked HTTPS with the generated CA. The timings describe lab runs on a Windows host with a controlled origin. Real-device and field performance remain unverified. [Browser measurements](../web/review/product-qualification/browser-rendering-and-zoom.json)
+
+The first keyboard check at Chrome's actual 200% page zoom reached “Show on X-ray” while the control was still below the viewport. The previous smooth scroll eventually revealed it. The compact report now brings keyboard focus into view immediately and reserves space for the fixed bottom bar. After two animation frames, the focused control ended at 209 CSS px and the bar began at 382 CSS px. Enter opened the selected finding in Page X-ray. The landing, Summary and Fix list fit within 320 and 390 CSS px and within Chrome's 720 CSS px layout at 200% zoom.
+
+Viewed the final landing and Summary renders at 1440 and 390 CSS px. The form stayed first in mobile reading order, and report priority, keyboard focus and the bottom navigation remained visually distinct. [Desktop landing](../web/review/product-qualification/rendering-landing-1440.png) · [Desktop Summary](../web/review/product-qualification/rendering-summary-1440.png) · [Mobile landing](../web/review/product-qualification/rendering-landing-390.png) · [Mobile Summary](../web/review/product-qualification/rendering-summary-390.png) · [320px Fix list](../web/review/product-qualification/rendering-fix-list-320.png) · [200% Summary](../web/review/product-qualification/zoom-200-summary.png) · [200% keyboard focus](../web/review/product-qualification/zoom-200-evidence-focus.png)
+
+The focused-action regression failed before the CSS change and passed afterward. All 91 web unit tests, 25 Chromium tests and six HTTPS integration tests passed. Fixture integrity, lint, type checking and the production build passed.
+
 ## Debian 13 runtime qualification
 
 The API and dashboard now use the official Python 3.11.18 slim Trixie image, pinned by its multi-architecture digest. Debian 13 fixes the critical SQLite issue still present in Bookworm. The migration rebuilds the two service images with the same Python minor version and runtime requirements. The services keep their existing container users, commands and interface contracts. [Debian 13 release](https://www.debian.org/releases/trixie/) · [Debian SQLite advisory](https://security-tracker.debian.org/tracker/CVE-2025-7458)

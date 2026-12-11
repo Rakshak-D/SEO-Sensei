@@ -24,3 +24,7 @@ Hanken Grotesk handles display and body. JetBrains Mono is reserved for measured
 At desktop widths, audit entry sits beside an exploded page whose selected layer expands into an annotation at the foot of the sheet. At narrow widths the form and example link precede the inspection layers. The workspace keeps its established evidence, priority and report navigation patterns. Short rules and semantic emphasis support scanning.
 
 Omit generic gradients, glass panels, fake metrics, decorative dashboard charts and automatic motion. The inspection labels correspond to evidence the app actually reports. Use real results in the named fictional example.
+
+## Keyboard focus in the compact report
+
+The fixed bottom report navigation reserves its height and the device safe area in the scrolling viewport. Keyboard focus brings a report control into view immediately. The focused control and its existing outline sit above the navigation at narrow widths and desktop zoom.

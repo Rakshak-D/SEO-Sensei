@@ -407,3 +407,31 @@ test("measures X-ray overflow, touch targets, mobile nav clearance, and reduced 
     .filter((duration) => duration !== "0s"));
   expect(motion).toEqual([]);
 });
+
+test("keyboard focus reveals the expanded finding action above compact navigation", async ({ page }) => {
+  await installControlledPointerReport(page);
+  await page.setViewportSize({ width: 720, height: 450 });
+  await page.goto("/");
+  await page.getByLabel("Page address").fill("https://safe.example/review/");
+  await page.getByRole("button", { name: "Check page" }).press("Enter");
+  const fixList = page.getByRole("link", { name: /^Fix list/ });
+  await expect(fixList).toBeVisible();
+  await fixList.press("Enter");
+  const finding = page.getByRole("button", { name: /^Review the observed robots directive/ });
+  await finding.press("Enter");
+  const evidence = page.getByRole("button", { name: "Show on X-ray" });
+  await expect(evidence).toBeVisible();
+  await evidence.evaluate((element) => {
+    element.addEventListener("focus", () => {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const bounds = element.getBoundingClientRect();
+        const navigation = document.querySelector(".guest-mobile-tabs")?.getBoundingClientRect();
+        element.setAttribute("data-focus-visible-in-viewport",
+          String(navigation !== undefined && bounds.top >= 0 && bounds.bottom <= navigation.top));
+      }));
+    }, { once: true });
+  });
+  await page.keyboard.press("Tab");
+  await expect(evidence).toBeFocused();
+  await expect(evidence).toHaveAttribute("data-focus-visible-in-viewport", "true");
+});

@@ -16,7 +16,7 @@ SEO Sensei is a single-page audit and remediation workbench. A guest enters a pu
 | H. Functional controls | PASS | Audit and recheck invoke the engine, report controls use returned observations, and the fictional example identifies its provenance. Provider-dependent features return explicit availability states. |
 | I. Copy | PASS | The application uses observation-specific evidence and remediation wording, marks approximation and explains error recovery. Evidence is preserved in the rendered workflows below. |
 | J. Architecture | PASS | Shared fetch and score pipeline, compatible clients, bounded concurrency, explicit configuration and checked APIs. There is no database migration. [Architecture and operations](operations.md) |
-| K. Performance and accessibility | PARTIAL | Dated lab measurements, sustained HTTPS load, real Chrome zoom, keyboard navigation and selected Narrator announcements are recorded. Physical mobile, field data and broader assistive-technology coverage remain open. |
+| K. Performance and accessibility | PARTIAL | Lab rendering, sustained HTTPS load, native extension startup, real Chrome zoom, keyboard navigation and selected Narrator announcements are recorded. Live AI latency, physical mobile, field data and broader assistive-technology coverage remain open. |
 | L. Workflows | PASS (local) | Local guest and operator journeys, fixture-based failure and recovery, real public-page audits, Streamlit and the installed extension are recorded. Test scope and platform evidence are listed below. |
 | M. Visual review | PASS (local) | Real desktop and mobile captures and a recorded audit walkthrough were reviewed. See **Visual evidence** below. |
 | N. Deployment and operation | PASS (local) | Production-mode Compose, local TLS, private API and dashboard, target image builds and verification are recorded. Hosted rollout awaits an authorized target and its credentials. [Deployment](deployment.md) |
@@ -28,6 +28,17 @@ Product decisions followed the evidence available to the application. Same-page 
 The final Windows Python 3.11.18 run passed 485 tests with one POSIX-only skip. The Linux Python 3.12.10 run passed all 486 tests as UID 10001 with Node and Git available. Both measured 91% API coverage. Ruff lint and formatting, mypy and repository security checks passed. Mypy now uses the active interpreter's version, and the HTTP transport and exception registrations model the dependency contracts without per-line suppressions.
 
 The rebuilt AMD64 production-mode stack returned 23 scoring 1.7 checks for both Example Domain and W3C, with scores of 70 and 91. Streamlit rendered ten metrics using the real API. The standard six-case HTTPS integration suite passed and cleaned up its disposable images. The frontend lockfile audit reported zero advisories. A fresh Python runtime and audit-tool environment reported zero known package advisories across 82 installed distributions. These package checks supplement the separate OS inventory results. [Docker storage audit](docker-storage-audit.md)
+
+## Browser extension startup
+
+On Windows, the unpacked extension's native toolbar action was opened in five fresh Chromium 158 profiles. Each profile had a disposable API setting and no audit request was submitted. The harness focused its browser window before timing the action API call through completion of loading and the Analyze button becoming enabled. The document's first contentful paint used the popup navigation as its time origin. [Raw samples and platform](../web/review/product-qualification/extension-startup-timing.json) · [Reproduction command](development.md#browser-extension-startup-timing) · [Chromium action API](https://developer.chrome.com/docs/extensions/reference/api/action#method-openPopup)
+
+| Metric | First open, 5 profiles | Subsequent opens, 100 samples |
+| --- | ---: | ---: |
+| Action call to loaded and enabled | Median 545 ms, range 392–704 ms | Median 58 ms, p95 84 ms |
+| Popup navigation to first contentful paint | Median 220 ms, range 176–380 ms | Median 80 ms, p95 100 ms |
+
+The HTML, stylesheet and two scripts total 23,034 packaged bytes. The manifest declares no background worker or content scripts. The startup path reads extension storage and the active tab, and the audit call is bound to Analyze. First use was slower even after the browser and options page had loaded. The timing includes Chromium's native popup work, so it cannot isolate the browser's contribution from the extension code. The measurement covers startup only. The separately recorded Linux journey verifies the permissions and real HTTPS analysis of a fixture. [Installed extension recovery results](../web/review/product-qualification/extension-recovery-checks.txt)
 
 ## Font transfer and cache validation
 

@@ -237,3 +237,17 @@ not verify the toolbar's `activeTab` grant, optional host-permission prompt, or
 HTTPS API integration. Do not trust Caddy's local test CA in a user-owned
 Windows or browser certificate store to claim those checks; use the disposable
 CI runner or a separately isolated Linux test environment.
+
+### Browser extension startup timing
+
+With web dependencies and the bundled Chromium installed, run from the repository root.
+
+```powershell
+node web/scripts/measure-extension-startup.mjs
+```
+
+The command opens the native extension action in a temporary headed Chromium
+profile and emits JSON for the first open and 20 immediate reopens. Keep the
+test browser unobstructed while it runs. It uses disposable settings and stops
+before submitting an audit. Run the command in separate invocations to sample
+first opens across profiles. [Playwright extension setup](https://playwright.dev/docs/chrome-extensions)

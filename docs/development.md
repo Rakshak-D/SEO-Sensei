@@ -79,7 +79,8 @@ The frontend browser suite saves captures under each test's output directory in
 browser engines, run from `web/`.
 
 ```bash
-npx playwright install chromium firefox webkit
+npx playwright install firefox webkit
+npx playwright install --only-shell chromium
 npx playwright test --browser=all --workers=2
 ```
 

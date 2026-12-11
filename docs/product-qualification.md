@@ -25,9 +25,21 @@ Product decisions followed the evidence available to the application. Same-page 
 
 ## Release verification
 
-The final Windows Python 3.11.18 run passed 485 tests with one POSIX-only skip. The Linux Python 3.12.10 run passed all 486 tests as UID 10001 with Node and Git available. Both measured 91% API coverage. Ruff lint and formatting, mypy and repository security checks passed. Mypy now uses the active interpreter's version, and the HTTP transport and exception registrations model the dependency contracts without per-line suppressions.
+The Windows Python 3.11.18 and 3.12.16 runs for the AI deadline change each passed 494 tests with one POSIX-only skip. The Windows 3.11.18 coverage run measured 91% API coverage. The earlier Linux Python 3.12.10 run passed all 486 tests as UID 10001 with Node and Git available, also at 91% coverage. Ruff lint and formatting, mypy and repository security checks passed. Mypy uses the active interpreter's version, and the HTTP transport and exception registrations model the dependency contracts without per-line suppressions.
 
 The rebuilt AMD64 production-mode stack returned 23 scoring 1.7 checks for both Example Domain and W3C, with scores of 70 and 91. Streamlit rendered ten metrics using the real API. The standard six-case HTTPS integration suite passed and cleaned up its disposable images. The frontend lockfile audit reported zero advisories. A fresh Python runtime and audit-tool environment reported zero known package advisories across 82 installed distributions. These package checks supplement the separate OS inventory results. [Docker storage audit](docker-storage-audit.md)
+
+A December 11 Windows run used the current API with the production fetcher.
+Readiness returned HTTP 200 and a bearer-protected audit without a token
+returned 401. Authenticated audits of Example Domain and W3C each returned
+23 version 1.7 checks, with scores of 69 and 90. Gemini reported its
+configuration-dependent state and both deterministic reports remained available.
+A separate guest browser run at 390 × 844 CSS px served the built React app
+and real API from one loopback HTTPS origin. It audited and rechecked
+Example Domain, rendered the comparison, expanded a finding and opened
+Page X-ray. Both audits returned 23 checks and score 69. Chromium trusted the
+disposable server key for that session. Guest test mode supplied the local
+Turnstile path. The host and browser observations are separate from the earlier Caddy runs.
 
 ## Optional AI deadline in authenticated audits
 
@@ -68,14 +80,22 @@ desktop pin and its evidence matched in the reviewed 1440 CSS px capture.
 The reviewed 390 CSS px capture retained the schematic and compact navigation.
 [Desktop WebKit capture](../web/review/product-qualification/webkit-xray-focus-1440.png) · [Mobile WebKit capture](../web/review/product-qualification/webkit-xray-390.png)
 
-Firefox 159.0 reported `Page crashed` on the guest quality test's input action
-following the Home axe scan. It recurred with one worker in headed and
-headless runs. The headed trace included Playwright's Firefox automation
-connector being disposed. A separately isolated plain URL field passed axe
-and the same input action in Firefox. The cause in the full guest test is
-unresolved, and the test remains enabled. Physical iOS and macOS Safari remain
-unverified. Playwright captures now go into each
-test's output directory so reruns cannot replace archived visual evidence.
+Firefox 159.0 reported `Page crashed` after an axe scan when Playwright
+resolved the guest input by its label. The crash reproduced on a standalone
+HTML fixture with a labeled section. Playwright 1.66.0 ships a Firefox build
+with the upstream fix. Firefox 162.0 passed the standalone reproduction and
+the original guest test with its accessibility assertions intact.
+[Upstream regression report](https://github.com/microsoft/playwright/issues/44135) · [Playwright 1.66 release](https://github.com/microsoft/playwright/releases/tag/v1.66.0)
+
+The Playwright 1.66.0 reruns passed all 75 browser cases on Windows. Chromium
+160.0.8195.19, Firefox 162.0 and WebKit 27.2 each passed 25/25 with two workers.
+The fixtures, per-view accessibility scans and keyboard assertions stayed in
+place. Frontend lint, type checking, the production build, 91 unit tests and
+both fixture integrity checks passed. The updated development lockfile
+reported zero npm advisories.
+
+Physical iOS and macOS Safari remain unverified. Playwright captures go into
+each test's output directory so reruns cannot replace archived visual evidence.
 
 ## Browser extension startup
 
@@ -332,7 +352,7 @@ Windows Narrator in Chrome announced the page-address label and help text, the b
 - [Unavailable page](../web/review/product-qualification/missing-page-desktop.png) and [extension options](../web/review/product-qualification/extension-options-configured.png)
 - [Extension permission prompt](../web/review/product-qualification/extension-popup-origin-permission-prompt.png) and [API-backed extension audit](../web/review/product-qualification/extension-popup-permission-analysis.png)
 - [Extension invalid-token message](../web/review/product-qualification/extension-invalid-token.png) and [successful audit after restoring the token](../web/review/product-qualification/extension-restored-token.png)
-- [Recorded desktop flow](../web/review/product-qualification/audit-walkthrough.webm)
+- [24-second desktop walkthrough](../web/review/product-qualification/audit-walkthrough.webm) shows a live Example Domain audit, expanded evidence, Page X-ray and the recheck comparison. The two runs returned 23 checks each. The score changed from 69 to 70 as fetch time fell. The comparison showed the same actionable findings.
 
 ## Operation and assessment
 

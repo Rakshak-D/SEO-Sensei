@@ -8,9 +8,9 @@ import re
 import time
 import uuid
 from contextlib import asynccontextmanager
-from typing import cast
+from typing import Annotated, cast
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -30,7 +30,7 @@ from .api.errors import (
     validation_error_handler,
 )
 from .ai.gemini import AIServiceError, GeminiService
-from .ai.models import AIRecommendationState, AIRecommendationsResult
+from .ai.models import AI_RECOMMENDATIONS_TIMEOUT_MESSAGE, AIRecommendationState, AIRecommendationsResult
 from .api.auth import require_auth
 from .api.browser_auth import (
     BrowserAuthRuntime,
@@ -49,7 +49,13 @@ from .api.rate_limit import InMemoryRateLimiter, enforce_rate_limit, rate_limit_
 from .config import Settings, get_settings
 from .logging_config import configure_logging
 from .metrics import Metrics
-from .schemas.requests import ArticleGenerationRequest, SEOBoostRequest, URLAnalysisRequest
+from .schemas.requests import (
+    ANALYSIS_BUDGET_HEADER,
+    ANALYSIS_BUDGET_MAX_MS,
+    ArticleGenerationRequest,
+    SEOBoostRequest,
+    URLAnalysisRequest,
+)
 from .schemas.responses import ArticleGenerationResponse, HealthResponse, SEOBoostResponse, URLAnalysisResponse
 from .security.fetcher import SafeFetcher
 from .security.browser_analysis_limits import BrowserAnalysisLimits
@@ -121,7 +127,7 @@ app.add_middleware(
     allow_origins=settings.allowed_cors_origins,
     allow_credentials=settings.cors_allow_credentials and bool(settings.allowed_cors_origins),
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "Authorization", "X-Request-ID"],
+    allow_headers=["Content-Type", "Authorization", "X-Request-ID", ANALYSIS_BUDGET_HEADER],
 )
 
 if settings.browser_auth_enabled:
@@ -404,11 +410,17 @@ async def ready(request: Request) -> HealthResponse:
     response_model=URLAnalysisResponse,
     dependencies=[Depends(require_auth), Depends(rate_limit_for("analysis"))],
 )
-async def post_url(payload: URLAnalysisRequest, request: Request) -> URLAnalysisResponse:
+async def post_url(
+    payload: URLAnalysisRequest,
+    request: Request,
+    budget_ms: Annotated[int | None, Header(alias=ANALYSIS_BUDGET_HEADER, ge=1, le=ANALYSIS_BUDGET_MAX_MS)] = None,
+) -> URLAnalysisResponse:
     url_received = str(payload.url)
     if len(url_received) > settings.max_url_length:
         raise APIError(INVALID_URL, "The URL is too long.", 422)
 
+    loop = asyncio.get_running_loop()
+    ai_deadline = loop.time() + budget_ms / 1_000 if budget_ms is not None else None
     try:
         if payload.include_ai_recommendations:
             await enforce_rate_limit(request, "ai")
@@ -435,9 +447,17 @@ async def post_url(payload: URLAnalysisRequest, request: Request) -> URLAnalysis
                 )
             else:
                 try:
-                    ai_recommendations = await request.app.state.gemini_service.recommendations(
-                        analysis,
-                        request_id=getattr(request.state, "request_id", None),
+                    if ai_deadline is not None and loop.time() >= ai_deadline:
+                        raise TimeoutError
+                    async with asyncio.timeout_at(ai_deadline):
+                        ai_recommendations = await request.app.state.gemini_service.recommendations(
+                            analysis,
+                            request_id=getattr(request.state, "request_id", None),
+                        )
+                except TimeoutError:
+                    logger.info("ai_analysis_budget_exhausted", extra=_log_context(request, "/analyse-url"))
+                    ai_recommendations = AIRecommendationsResult(
+                        state=AIRecommendationState.TIMED_OUT, message=AI_RECOMMENDATIONS_TIMEOUT_MESSAGE
                     )
                 except Exception:
                     logger.warning("ai_recommendations_failed", extra=_log_context(request, "/analyse-url"))

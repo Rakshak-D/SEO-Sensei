@@ -3,6 +3,7 @@
 
     const STORAGE_KEY = "seoSenseiApiConfig";
     const REQUEST_TIMEOUT_MS = 10000;
+    const ANALYSIS_BUDGET_MS = REQUEST_TIMEOUT_MS - 1000;
 
     class ExtensionApiError extends Error {
         constructor(code, message, details) {
@@ -96,6 +97,7 @@
         const headers = { "Accept": "application/json", "X-Request-ID": requestId };
         if (options.body) headers["Content-Type"] = "application/json";
         if (options.authenticated !== false) headers.Authorization = `Bearer ${config.token || ""}`;
+        if (options.analysisBudgetMs !== undefined) headers["X-SEO-Analysis-Budget-Ms"] = String(options.analysisBudgetMs);
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
         try {
@@ -133,7 +135,11 @@
 
     async function analyzeCurrentTab() {
         const tab = await getActiveTab();
-        const result = await requestJson("/analyse-url", { method: "POST", body: { url: tab.url, include_ai_recommendations: true } });
+        const result = await requestJson("/analyse-url", {
+            method: "POST",
+            body: { url: tab.url, include_ai_recommendations: true },
+            analysisBudgetMs: ANALYSIS_BUDGET_MS,
+        });
         return { analysis: validateAnalysis(result.payload), tab, requestId: result.requestId };
     }
 

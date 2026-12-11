@@ -29,6 +29,27 @@ The final Windows Python 3.11.18 run passed 485 tests with one POSIX-only skip. 
 
 The rebuilt AMD64 production-mode stack returned 23 scoring 1.7 checks for both Example Domain and W3C, with scores of 70 and 91. Streamlit rendered ten metrics using the real API. The standard six-case HTTPS integration suite passed and cleaned up its disposable images. The frontend lockfile audit reported zero advisories. A fresh Python runtime and audit-tool environment reported zero known package advisories across 82 installed distributions. These package checks supplement the separate OS inventory results. [Docker storage audit](docker-storage-audit.md)
 
+## Optional AI deadline in authenticated audits
+
+The extension and Streamlit now pass their remaining response budget to the
+authenticated URL endpoint. Fetching and scoring consume part of that budget.
+The API cancels optional Gemini work when the budget runs out and returns
+the completed SEO report with a separate AI timeout state.
+
+A local Windows loopback HTTP run used the real Uvicorn application, controlled
+page HTML and a Gemini SDK transport configured to wait 12 seconds. The
+extension's JavaScript API client ran with simulated Chrome settings, tab
+and permission APIs. It returned 23 checks and score 88 in 9.08 seconds. The
+dashboard's HTTP client returned the same report in 1.83 seconds against a
+two-second test deadline. Each Gemini attempt was cancelled before a retry.
+The configured extension origin's CORS preflight returned HTTP 200.
+Two separately run installed-Chromium tests passed for options and storage
+failure handling. The Windows Python 3.11 and 3.12 suites each passed 494
+tests and skipped one POSIX-only test. The delayed-provider run excluded
+the native toolbar.
+Live Gemini and hosted ingress remain unverified.
+[Client and server contract](ai-integration.md)
+
 ## Browser compatibility and keyboard navigation
 
 On December 11, 2026, the fixture-backed Playwright suite on Windows returned
@@ -65,7 +86,7 @@ On Windows, the unpacked extension's native toolbar action was opened in five fr
 | Action call to loaded and enabled | Median 545 ms, range 392–704 ms | Median 58 ms, p95 84 ms |
 | Popup navigation to first contentful paint | Median 220 ms, range 176–380 ms | Median 80 ms, p95 100 ms |
 
-The HTML, stylesheet and two scripts total 23,034 packaged bytes. The manifest declares no background worker or content scripts. The startup path reads extension storage and the active tab, and the audit call is bound to Analyze. First use was slower even after the browser and options page had loaded. The timing includes Chromium's native popup work, so it cannot isolate the browser's contribution from the extension code. The measurement covers startup only. The separately recorded Linux journey verifies the permissions and real HTTPS analysis of a fixture. [Installed extension recovery results](../web/review/product-qualification/extension-recovery-checks.txt)
+At the measured revision, the HTML, stylesheet and two scripts totaled 23,034 packaged bytes. The manifest declares no background worker or content scripts. The startup path reads extension storage and the active tab, and the audit call is bound to Analyze. First use was slower even after the browser and options page had loaded. The timing includes Chromium's native popup work, so it cannot isolate the browser's contribution from the extension code. The measurement covers startup only. The separately recorded Linux journey verifies the permissions and real HTTPS analysis of a fixture. [Installed extension recovery results](../web/review/product-qualification/extension-recovery-checks.txt)
 
 ## Font transfer and cache validation
 
@@ -229,7 +250,7 @@ React validates the guest or operator response before creating its in-memory rep
 | High | Fresh Python dependency audit reported advisories in installed packages used by the API and dashboard. | Updated FastAPI, Uvicorn, Streamlit, python-dotenv and pytest. Clean 69-package environment passed `pip-audit`. Addressed Starlette's exception traceback reset by allowing the application exception object to carry normal Python traceback state. |
 | High | Frontend development toolchain reported critical, high and moderate advisories. | Updated the ESLint and TypeScript ESLint pins and the transitively resolved packages. Full and production npm audits reported zero. |
 | High | Generated recommendations could supply an arbitrary evidence string. | Validation ties each result to a measured warning or failure. The API derives evidence and issue labels from the matched check. |
-| Open | A configured Gemini provider can outlast the extension's combined analysis request. | The extension requests optional recommendations within a 10 s client deadline. The configured API permits 20 s per provider attempt by default, plus one retry. A slow provider can therefore cause the popup to time out before the deterministic report arrives. This mismatch was found in the request path. Live provider timing is unverified. |
+| Medium | A configured Gemini provider could outlast the extension's combined analysis request. | Resolved on the updated API and clients. Controlled real HTTP verified optional cancellation and preservation of the report before the client deadlines. |
 | Medium | Heading hierarchy was inferred from the presence of levels across the document. | Observe H1–H6 in source order, retain existing grouped response fields and version the changed scoring behavior. |
 | Medium | Scalar/nonstandard JSON-LD could pass the parseability check. | Compare strict object and array document roots. Isolate malformed blocks. |
 | Medium | Default transport logs could include a full URL. | Disable transport logging below warning. Normal request and fetch metadata remain available through bounded structured application logs. |

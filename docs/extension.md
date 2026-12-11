@@ -33,6 +33,12 @@ For a deployed API, enter its HTTPS origin and deployment token in the options p
 
 The popup validates the bounded response shape before rendering the deterministic score, categories, checks, evidence, metadata, and transport signals. AI recommendations are labeled separately and may show `available`, `unavailable`, `timed_out`, `invalid_response`, or `configuration_error` without hiding deterministic findings.
 
+The extension requests a nine-second analysis budget within its ten-second
+transport deadline. A compatible API uses that budget to skip or cancel slow
+optional recommendations and return the completed deterministic report.
+Upgrade the API and reload the unpacked extension to use this behavior.
+[API budget details](ai-integration.md#timeouts-and-failures)
+
 401/403 responses show a credential message, 429 responses respect the server's `Retry-After` value without automatic retries, and network, timeout, malformed-response, SSRF, and server failures show sanitized messages. API request IDs are displayed when available for support.
 
 All API-returned values are rendered through `textContent` or explicit DOM nodes. The extension has no inline scripts, `eval`, dynamic code, `innerHTML`, or executable remote content.

@@ -8,6 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from typing_extensions import Annotated
 
 
+AI_RECOMMENDATIONS_TIMEOUT_MESSAGE = "AI recommendations timed out. Deterministic findings remain available."
+
+
 class RecommendationPriority(StrEnum):
     HIGH = "high"
     MEDIUM = "medium"

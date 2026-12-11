@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from backend.app.ai.models import AIRecommendationState, AIRecommendationsResult
 from backend.app.config import ConfigurationError, Settings
 from backend.app.schemas.requests import ArticleGenerationRequest, URLAnalysisRequest
 from backend.app.schemas.responses import ErrorResponse
@@ -135,6 +137,19 @@ def test_cors_uses_configured_origin_without_wildcard(api_client: TestClient) ->
     assert allowed.headers["access-control-allow-origin"] != "*"
 
 
+def test_cors_allows_the_analysis_budget_header_for_configured_clients(api_client: TestClient) -> None:
+    allowed = api_client.options(
+        "/analyse-url",
+        headers={
+            "Origin": "http://localhost:8501",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Authorization, Content-Type, X-SEO-Analysis-Budget-Ms",
+        },
+    )
+    assert allowed.status_code == 200
+    assert "x-seo-analysis-budget-ms" in allowed.headers["access-control-allow-headers"].lower()
+
+
 def test_unconfigured_ai_returns_safe_public_error(api_client: TestClient) -> None:
     response = api_client.post(
         "/generate-article",
@@ -156,9 +171,8 @@ def test_unconfigured_ai_returns_safe_public_error(api_client: TestClient) -> No
     assert "example.com" not in boost.text
 
 
-def test_analysis_api_returns_deterministic_contract_without_gemini(
-    api_client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.fixture()
+def deterministic_analysis(monkeypatch: pytest.MonkeyPatch):
     html = (
         "<html lang='en'><head><title>Stable title for analysis</title></head><body><h1>Stable page</h1></body></html>"
     )
@@ -179,6 +193,12 @@ def test_analysis_api_returns_deterministic_contract_without_gemini(
     import backend.seo_crawler as crawler
 
     monkeypatch.setattr(crawler, "get_full_seo_analysis_for_url", fake_analysis)
+    return fake_analysis
+
+
+def test_analysis_api_returns_deterministic_contract_without_gemini(
+    api_client: TestClient, deterministic_analysis
+) -> None:
     headers = {"Authorization": "Bearer test-token"}
     first = api_client.post("/analyse-url", json={"url": "https://example.com/"}, headers=headers)
     second = api_client.post("/analyse-url", json={"url": "https://example.com/"}, headers=headers)
@@ -195,3 +215,72 @@ def test_analysis_api_returns_deterministic_contract_without_gemini(
     assert with_ai.status_code == 200
     assert with_ai.json()["ai_recommendations"]["state"] == "configuration_error"
     assert with_ai.json()["deterministic_score"] == first.json()["deterministic_score"]
+
+
+@pytest.mark.parametrize(
+    ("budget_ms", "analysis_delay", "ai_delay", "state", "provider_called"),
+    [
+        ("200", 0, 0.6, "timed_out", True),
+        ("1", 0.03, 0, "timed_out", False),
+        ("500", 0, 0, "available", True),
+        (None, 0, 0.03, "available", True),
+    ],
+)
+def test_analysis_budget_limits_only_optional_ai(
+    api_client: TestClient,
+    deterministic_analysis,
+    monkeypatch: pytest.MonkeyPatch,
+    budget_ms: str | None,
+    analysis_delay: float,
+    ai_delay: float,
+    state: str,
+    provider_called: bool,
+) -> None:
+    import backend.seo_crawler as crawler
+
+    calls = 0
+    cancelled = False
+
+    async def analyze(url: str, fetcher=None):
+        await asyncio.sleep(analysis_delay)
+        return await deterministic_analysis(url, fetcher)
+
+    class Provider:
+        async def aclose(self):
+            pass
+
+        async def recommendations(self, analysis, request_id=None):
+            nonlocal calls, cancelled
+            calls += 1
+            try:
+                await asyncio.sleep(ai_delay)
+            except asyncio.CancelledError:
+                cancelled = True
+                raise
+            return AIRecommendationsResult(state=AIRecommendationState.AVAILABLE)
+
+    monkeypatch.setattr(crawler, "get_full_seo_analysis_for_url", analyze)
+    monkeypatch.setattr(api_client.app.state, "gemini_service", Provider())
+    headers = {"Authorization": "Bearer test-token"}
+    if budget_ms is not None:
+        headers["X-SEO-Analysis-Budget-Ms"] = budget_ms
+    payload = {"url": "https://example.com/"}
+    deterministic = api_client.post("/analyse-url", headers=headers, json=payload)
+    response = api_client.post("/analyse-url", headers=headers, json={**payload, "include_ai_recommendations": True})
+    assert response.status_code == deterministic.status_code == 200
+    assert response.json()["ai_recommendations"]["state"] == state
+    assert response.json()["deterministic_score"] == deterministic.json()["deterministic_score"]
+    assert response.json()["checks"] == deterministic.json()["checks"]
+    assert calls == int(provider_called)
+    assert cancelled == (state == "timed_out" and provider_called)
+
+
+@pytest.mark.parametrize("value", ["0", "120001", "NaN"])
+def test_invalid_analysis_budget_is_rejected(api_client: TestClient, value: str) -> None:
+    response = api_client.post(
+        "/analyse-url",
+        headers={"Authorization": "Bearer test-token", "X-SEO-Analysis-Budget-Ms": value},
+        json={"url": "https://example.com/", "include_ai_recommendations": True},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "invalid_request"

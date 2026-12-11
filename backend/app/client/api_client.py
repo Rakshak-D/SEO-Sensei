@@ -10,7 +10,13 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import ValidationError
 
-from ..schemas.requests import ArticleGenerationRequest, SEOBoostRequest, URLAnalysisRequest
+from ..schemas.requests import (
+    ANALYSIS_BUDGET_HEADER,
+    ANALYSIS_BUDGET_MAX_MS,
+    ArticleGenerationRequest,
+    SEOBoostRequest,
+    URLAnalysisRequest,
+)
 from ..schemas.responses import (
     ArticleGenerationResponse,
     ErrorResponse,
@@ -44,6 +50,7 @@ class DashboardAPIClient:
         self._base_url = normalized
         self._access_token = access_token
         self._timeout = httpx.Timeout(timeout_seconds, connect=min(timeout_seconds, 5.0))
+        self._analysis_budget_ms = min(ANALYSIS_BUDGET_MAX_MS, max(1, int(timeout_seconds * 0.9 * 1_000)))
         self._transport = transport
 
     def health(self) -> HealthResponse:
@@ -54,7 +61,12 @@ class DashboardAPIClient:
         request = URLAnalysisRequest.model_validate(
             {"url": url, "include_ai_recommendations": include_ai_recommendations}
         )
-        response = self._request("POST", "/analyse-url", request.model_dump(mode="json"))
+        response = self._request(
+            "POST",
+            "/analyse-url",
+            request.model_dump(mode="json"),
+            analysis_budget_ms=self._analysis_budget_ms if include_ai_recommendations else None,
+        )
         return self._parse(response, URLAnalysisResponse)
 
     def generate_article(self, request: ArticleGenerationRequest) -> ArticleGenerationResponse:
@@ -67,12 +79,20 @@ class DashboardAPIClient:
         return self._parse(response, SEOBoostResponse)
 
     def _request(
-        self, method: str, path: str, payload: dict[str, Any] | None = None, authenticated: bool = True
+        self,
+        method: str,
+        path: str,
+        payload: dict[str, Any] | None = None,
+        authenticated: bool = True,
+        *,
+        analysis_budget_ms: int | None = None,
     ) -> httpx.Response:
         request_id = uuid.uuid4().hex
         headers = {"Accept": "application/json", "X-Request-ID": request_id}
         if authenticated:
             headers["Authorization"] = f"Bearer {self._access_token}"
+        if analysis_budget_ms is not None:
+            headers[ANALYSIS_BUDGET_HEADER] = str(analysis_budget_ms)
         try:
             with httpx.Client(timeout=self._timeout, transport=self._transport, follow_redirects=False) as client:
                 response = client.request(method, f"{self._base_url}{path}", json=payload, headers=headers)

@@ -37,10 +37,21 @@ def test_successful_analysis_is_typed_and_authenticated() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.headers["authorization"] == "Bearer dashboard-token"
         assert request.headers["x-request-id"]
+        assert request.headers["x-seo-analysis-budget-ms"] == "13500"
         return httpx.Response(200, json=analysis_json())
 
     result = client(handler).analyze_url("https://example.com/")
     assert result.deterministic_score.overall_score >= 0
+
+
+def test_deterministic_dashboard_analysis_needs_no_ai_budget() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert "x-seo-analysis-budget-ms" not in request.headers
+        return httpx.Response(200, json=analysis_json())
+
+    assert (
+        client(handler).analyze_url("https://example.com/", include_ai_recommendations=False).ai_recommendations is None
+    )
 
 
 def test_health_does_not_require_dashboard_token() -> None:

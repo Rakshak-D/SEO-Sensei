@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StringConstraints
 from typing_extensions import Annotated
 
 
+ANALYSIS_BUDGET_HEADER = "X-SEO-Analysis-Budget-Ms"
+ANALYSIS_BUDGET_MAX_MS = 120_000
 BoundedText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 KeywordText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 

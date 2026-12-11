@@ -45,6 +45,17 @@ Recommendation requests send a compact JSON summary containing score and categor
 
 URL analysis can request optional recommendations. A failure returns a typed state (`unavailable`, `timed_out`, `invalid_response`, or `configuration_error`) and retains the full deterministic result. Article and boost endpoints are AI-only operations, so they return the existing safe `upstream_ai_unavailable` error contract when Gemini cannot serve them. Raw provider error text, prompts, and secrets are never returned to clients.
 
+Authenticated `POST /analyse-url` accepts the optional integer
+`X-SEO-Analysis-Budget-Ms` header (1–120,000 ms). From handler entry, fetching
+and scoring consume part of that budget. Gemini may use only the remaining
+time, including queueing and retries. An exhausted budget skips or cancels
+Gemini and returns the completed checks with a `timed_out` recommendation
+state. The header leaves the fetcher's own timeout in control of
+deterministic analysis. Clients that omit the header use the configured
+provider timeouts. The Chrome extension requests 9 seconds within its
+10-second transport deadline. Streamlit requests 90% of its read timeout.
+This API capability requires an updated server. [Python task timeouts](https://docs.python.org/3.11/library/asyncio-task.html#asyncio.timeout_at)
+
 ## Configuration
 
 `GEMINI_API_KEY` is optional for deterministic analysis. `GEMINI_MODEL` is

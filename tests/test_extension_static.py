@@ -46,7 +46,7 @@ def test_extension_json_posts_set_content_type_without_changing_health_get() -> 
 
     assert 'headers["Content-Type"] = "application/json"' in source
     assert "body: options.body ? JSON.stringify(options.body) : undefined" in source
-    assert 'requestJson("/analyse-url", { method: "POST", body:' in source
+    assert 'requestJson("/analyse-url", {' in source
     assert 'requestJson("/boost-seo", { method: "POST", body:' in source
     assert 'requestJson("/health", { authenticated: false })' in source
     assert '"Accept": "application/json"' in source

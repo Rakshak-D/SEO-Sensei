@@ -15,6 +15,7 @@ from ..metrics import Metrics
 from ..schemas.requests import ArticleGenerationRequest
 from ..seo.models import SEOAnalysis, SEOCheck
 from .models import (
+    AI_RECOMMENDATIONS_TIMEOUT_MESSAGE,
     AIRecommendationState,
     AIRecommendationsResult,
     ArticleGenerationResult,
@@ -385,7 +386,7 @@ def _safe_message(code: AIServiceErrorCode) -> str:
     if code == AIServiceErrorCode.CONFIGURATION:
         return "AI recommendations are not configured. Deterministic findings remain available."
     if code == AIServiceErrorCode.TIMED_OUT:
-        return "AI recommendations timed out. Deterministic findings remain available."
+        return AI_RECOMMENDATIONS_TIMEOUT_MESSAGE
     if code == AIServiceErrorCode.INVALID_RESPONSE:
         return "AI recommendations were unavailable because the provider returned an invalid response."
     return "AI recommendations are temporarily unavailable. Deterministic findings remain available."

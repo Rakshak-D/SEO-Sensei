@@ -148,7 +148,10 @@ export function App() {
   const [auth, setAuth] = useState<AuthState>({ status: "checking", session: null, message: "Checking the secure sign-in service." });
   const [demo, setDemo] = useState<DemoState>({ state: "idle" });
   const [report, setReport] = useState<AnalysisReport | null>(null);
-  const [entryValue, setEntryValue] = useState("");
+  const [entryValue, setEntryValue] = useState(() => {
+    const page = new URLSearchParams(window.location.hash.slice(1)).get("page");
+    return page && page.length <= 2048 && /^https?:\/\//i.test(page) ? page : "";
+  });
   const [entryError, setEntryError] = useState("");
   const [analysisMessage, setAnalysisMessage] = useState("");
   const [analyzing, setAnalyzing] = useState(false);

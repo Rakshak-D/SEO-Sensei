@@ -174,7 +174,7 @@ test("accepts only a safe app address and erases the old token", async () => {
   await options.evaluate(() => (globalThis as unknown as { chrome: { storage: { local: { set(value: object): Promise<void> } } } }).chrome.storage.local.set({ seoSenseiApiConfig: { token: "left over" } }));
   await options.reload();
   const address = options.getByLabel("Where your SEO Sensei app runs");
-  await expect(address).toHaveValue("http://localhost:5173");
+  await expect(address).toHaveValue("https://seo-sensei-rd.onrender.com");
   for (const [value, message] of [["http://seo.example", "starts with https"], ["https://me:secret@seo.example", "Leave out the user name"], ["not a site", "isn’t a web address"]] as const) {
     await address.fill(value);
     await options.getByRole("button", { name: "Save and test" }).click();

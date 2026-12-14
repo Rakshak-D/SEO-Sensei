@@ -44,7 +44,7 @@ def test_page_text_cannot_become_markup_or_code() -> None:
 
 
 def test_only_the_open_page_and_the_app_are_fetched() -> None:
-    assert re.findall(r"fetch\(([^,]+),", SOURCE) == ["`${origin}/favicon.svg`", "location.href"]
+    assert re.findall(r"fetch\(([^,]+),", SOURCE) == ['origin + "/release"', "`${origin}/favicon.svg`", "location.href"]
     assert 'credentials: "omit"' in (FRONTEND / "inspect.js").read_text(encoding="utf-8")
 
 

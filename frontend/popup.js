@@ -1,4 +1,4 @@
-import { answers, checkLink, forgetOldToken, getApp } from "./app.js";
+import { answers, DEFAULT_APP, checkLink, forgetOldToken, getApp } from "./app.js";
 import { compare, IMPACT, isPrivate, review } from "./rules.js";
 
 const $ = (id) => document.getElementById(id);
@@ -195,6 +195,10 @@ function footer(url) {
   }
   const launch = async (kind) => {
     const app = await getApp();
+    if (app === DEFAULT_APP && kind === "site") {
+      note.textContent = "Whole-site checks need a local SEO Sensei server. Set its address in Settings. The hosted service only offers signed-in page checks.";
+      return;
+    }
     const link = checkLink(app, kind, url);
     buttons.forEach((button) => { button.disabled = true; });
     const up = await answers(app);

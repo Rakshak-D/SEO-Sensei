@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 import secrets
+import re
 import tempfile
 from pathlib import Path
 
@@ -47,7 +48,12 @@ def build():
             return await app(scope, receive, send)
         path = scope["path"]
         if path == "/release":
-            return await JSONResponse({"commit": os.getenv("RENDER_GIT_COMMIT")})(scope, receive, send)
+            # Only unpacked Chromium extensions may probe this public revision.
+            headers = {"Vary": "Origin", "Cache-Control": "no-store"}
+            origin = dict(scope["headers"]).get(b"origin", b"")
+            if re.fullmatch(rb"chrome-extension://[a-p]{32}", origin):
+                headers["Access-Control-Allow-Origin"] = origin.decode("ascii")
+            return await JSONResponse({"commit": os.getenv("RENDER_GIT_COMMIT")}, headers=headers)(scope, receive, send)
         if not path.startswith("/api/"):
             return await static(scope, receive, send)
         if not path.startswith("/api/browser/v1/"):

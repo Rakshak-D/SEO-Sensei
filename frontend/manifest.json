@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SEO Sensei",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "See what’s wrong with the page you’re on, how it looks in search results, and how to fix it.",
   "minimum_chrome_version": "111",
   "permissions": ["activeTab", "scripting", "storage"],

@@ -1,6 +1,17 @@
 <img src="web/public/brand/wordmark.svg" alt="SEO Sensei" width="298">
 
-Enter a website. SEO Sensei reads it the way a search engine does, tells you in plain language what is wrong, shows you how to fix it, and checks again to confirm it worked.
+[Explore the hosted report](https://seo-sensei-rd.onrender.com/) · [Operator sign-in](https://seo-sensei-rd.onrender.com/?access=operator) · [Chrome extension](https://github.com/Rakshak-D/SEO-Sensei/releases/tag/v2.0.1)
+
+The public portfolio opens a recorded 53-page example. It works without a key.
+Signed-in operators can inspect one public HTML page at a time. Run the local
+studio for whole-site crawling, rechecks and optional Gemini assistance.
+The server does not execute page JavaScript or measure rankings, backlinks
+or indexing. Previews are estimates.
+
+![Hosted workspace](docs/release/1440.png)
+<img src="docs/release/sample390.png" width="260" alt="Mobile example findings">
+
+## Local workspace capabilities
 
 - **Check one page or a whole website.** Problems are sorted by importance and grouped by cause, so a fault repeated on forty pages is one issue.
 - **Every issue explains itself**: what is wrong, why it matters, which pages, how to fix it, and a **Check again** button that reads only those pages.
@@ -64,3 +75,30 @@ For local containers, after setting `.env`, run `docker compose -f compose.yaml 
 - Production Turnstile and ingress, physical mobile devices, and broader screen-reader coverage remain unverified. See the [handover](docs/HANDOVER.md) for the tested scope and known deployment issues.
 
 [Development checks](docs/development.md) · [Operations](docs/operations.md) · [AI integration](docs/ai-integration.md) · [MIT license](LICENSE)
+
+## Hosted release and recovery
+
+One Render Free Docker web service in Singapore builds React with Node 24,
+then runs FastAPI with one Python worker. No external database, paid services,
+Streamlit, public crawling or hosted AI. The service sleeps when idle.
+Wait for startup if the first load takes a minute. All requests share one
+operator budget. Sessions and counters reset on restart. Only inspect pages
+you have permission to fetch.
+
+To recover, clone this repository at v2.0.1 and follow Local startup.
+For hosting, use the root Dockerfile on Render Free with automatic deploys
+from product/site-workspace. Set OPERATOR_VERIFIER privately to an Argon2id
+verifier for a random password using the parameters in tools/provision_browser_user.py.
+Only the username operator is provisioned. Render supplies the hostname, port
+and commit. Keep the workspace free of payment methods to prevent overages.
+
+Verify /release against the Git SHA, sign in and check a controlled page.
+Updates to the service branch deploy automatically. Roll back in Render to
+a known good deploy, then revert the offending commit on the service branch.
+Changing the host also requires updating the extension default and its test.
+
+## Chrome
+
+Download the ZIP from the release above, extract it, open chrome://extensions,
+enable Developer mode and choose Load unpacked on the folder containing
+manifest.json. Keep that extracted folder. See [permissions and settings](docs/extension.md).

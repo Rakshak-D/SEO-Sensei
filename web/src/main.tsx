@@ -1,14 +1,15 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import { App } from "./app/App";
-import "./styles/tokens.css";
-import "./styles/global.css";
-import "./styles/layout.css";
-import "./styles/s2-a.css";
-import "./styles/inspection-desk.css";
+import { StrictMode, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { routeFromSearch } from "./app/route";
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+/** The invited-operator review is a separate app and loads its own styles. */
+async function choose(): Promise<ReactNode> {
+  if (routeFromSearch(window.location.search).operator) {
+    const { OperatorApp } = await import("./app/OperatorApp");
+    return <OperatorApp />;
+  }
+  const { SiteRoot } = await import("./site/SiteRoot");
+  return <SiteRoot />;
+}
+
+void choose().then((app) => createRoot(document.getElementById("root")!).render(<StrictMode>{app}</StrictMode>));

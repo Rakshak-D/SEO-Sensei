@@ -10,6 +10,8 @@ when Gemini is not configured or fails.
 
 - Grounded SEO recommendations generated from compact deterministic findings.
 - Plain-text article generation from a bounded topic, keyword list, and approved tone.
+- Replacement titles or descriptions for up to 8 crawled pages at a time, each with a supporting quote.
+- An answer about a crawled site, made of claims that each carry a page and a quote.
 - A meta-description boost generated from a server-fetched, deterministic analysis.
 
 All calls flow through `backend.app.ai.gemini.GeminiService`, which owns one

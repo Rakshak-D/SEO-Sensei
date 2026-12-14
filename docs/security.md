@@ -81,6 +81,34 @@ Admitted browser analysis is limited to 6 requests/minute and 30/hour per config
 
 The browser namespace rejects requests carrying an Origin other than the configured browser origin before the global CORS middleware can expose a response. This prevents the legacy extension CORS allowlist from exposing browser-session bootstrap data; CORS is not authentication. The browser-analysis route exposes only deterministic `SEOAnalysis` fields, not AI recommendations, business severity, ranking/index status, DOM locations, saved reports, or external performance measurements. `blocked_destination` is returned only for fetcher categories that explicitly identify blocked destinations or unsafe redirects; other fetch failures use a generic unavailable response.
 
+## Opt-in site crawls and visitor AI
+
+`GUEST_CRAWL_ENABLED` and `GUEST_AI_ENABLED` are off by default and need
+`GUEST_AUDITS_ENABLED=true`. They add `/api/guest/v1/crawl`,
+`/api/guest/v1/drafts` and `/api/guest/v1/ask` behind the same session cookie,
+CSRF value, exact origin and trusted HTTPS checks described below.
+
+- **Destinations.** Each page, robots.txt file and sitemap goes through
+  SafeFetcher as its own request. The crawler stays on one host. SafeFetcher
+  still refuses a cross-host redirect and now reports the refused address. Only
+  a change of leading `www` is then crawled, as a new request with every check
+  repeated. Any other host is offered to the visitor and not contacted.
+- **Courtesy.** The crawler obeys robots.txt as `seo-sensei`, makes at most
+  `GUEST_CRAWL_CONCURRENCY` requests at once, drops to one when a site returns
+  429 or 503, and stops after three.
+- **Cost.** A crawl is bounded by pages, seconds, visitor, address and a daily
+  total. Its bot check is the same single-use Turnstile token as an audit. AI
+  routes need a session that has passed that check, and have their own limits.
+  One crawl can cause `GUEST_CRAWL_MAX_PAGES` outgoing requests, so review the
+  daily total before enabling it.
+- **AI input.** The browser sends back page text from its own stored crawl, so
+  that text is untrusted. It is bounded, passed to the model as data, and the
+  reply is plain text. A quote that is not in the submitted page is removed,
+  and an answer with no verified quote is not shown. A draft containing a number
+  that is absent from the page is flagged.
+- **Storage.** The server keeps no crawl. Results are in the visitor's
+  IndexedDB, readable by anyone using that browser profile.
+
 ## Opt-in anonymous guest audits
 
 The guest contract is a separate, deterministic-only capability. It is disabled
@@ -156,9 +184,9 @@ a separately reviewed shared coordination system. The normal Compose
 configuration does not enable guest audits. Public enablement remains blocked
 until the deployment topology and capacity have been reviewed.
 
-The shipped Caddyfile forwards `/api/guest/v1/session` and
-`/api/guest/v1/analyse-url` on the application host with request body ceilings
-of 1 KB and 4 KB respectively. Both routes set `Cache-Control: no-store`.
+The shipped Caddyfile forwards the guest session, analysis, crawl, drafts and
+ask routes on the application host, each with its own request body ceiling.
+They set `Cache-Control: no-store`.
 Other guest paths on the application host and the entire guest namespace on
 the extension API host return 404.
 
@@ -178,8 +206,8 @@ secrets. A dummy Siteverify reply omits the configured action and uses a fixed
 hostname, so production hostname and action verification requires a real
 widget and its matching secret. [Cloudflare testing guidance](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
 
-S1-C exposes no Gemini, PageSpeed Insights, article, boost, or other paid route.
-Guest paid-feature budget is zero. The 250/day deterministic request ceiling is
+With `GUEST_AI_ENABLED=false`, visitors reach no Gemini, article, boost or other
+paid route. The 250/day deterministic request ceiling is
 a request-count resource budget, not a dollar-accurate hosting-cost meter.
 Turnstile's [server-side validation guidance](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
 requires verification at the server; the [getting-started guide](https://developers.cloudflare.com/turnstile/get-started/)

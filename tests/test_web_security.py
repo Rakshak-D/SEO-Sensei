@@ -15,9 +15,10 @@ def test_browser_source_uses_same_origin_and_contains_no_server_credentials() ->
     assert "API_ACCESS_TOKEN" not in combined
     assert "GEMINI_API_KEY" not in combined
     assert "dangerouslySetInnerHTML" not in combined
+    # Only names reserved for documentation, and the address the visitor typed, may appear.
     assert (
         re.search(
-            r"https?://(?!northstar\.example|phase2d\.test|site\.example|example\.org|example\.test|not-contacted\.example)[^\s\"']+",
+            r"https?://(?!(?:[\w-]+\.)*[\w-]+\.(?:example|test)\b|example\.(?:com|org)\b|\$\{trimmed\})[^\s\"']+",
             combined,
         )
         is None

@@ -44,6 +44,17 @@ from .api.guest_analysis import (
     guest_runtime,
     router as guest_analysis_router,
 )
+from .api.guest_site import (
+    AI_BODY_BYTES,
+    ASK_PATH,
+    CRAWL_BODY_BYTES,
+    CRAWL_PATH,
+    DRAFT_PATH,
+    VerifiedVisitors,
+    ai_limits,
+    crawl_limits,
+    router as guest_site_router,
+)
 from .api.observability import request_context
 from .api.rate_limit import InMemoryRateLimiter, enforce_rate_limit, rate_limit_for
 from .config import Settings, get_settings
@@ -79,6 +90,11 @@ async def lifespan(application: FastAPI):
         application.state.browser_analysis_limits = BrowserAnalysisLimits()
     if settings.guest_audits_enabled:
         application.state.guest_sessions, application.state.guest_analysis_limits = guest_runtime(settings)
+        application.state.guest_crawl_limits = crawl_limits(settings, application.state.guest_analysis_limits)
+        application.state.guest_ai_limits = ai_limits(settings, application.state.guest_analysis_limits)
+        application.state.guest_verified_visitors = VerifiedVisitors(
+            lifetime_seconds=settings.guest_session_lifetime_seconds
+        )
         application.state.guest_turnstile_replay_guard = TurnstileReplayGuard()
         application.state.guest_turnstile_verifier = None
         if not settings.guest_turnstile_test_mode:
@@ -121,6 +137,8 @@ if settings.browser_auth_enabled:
     app.include_router(browser_analysis_router)
 if settings.guest_audits_enabled:
     app.include_router(guest_analysis_router)
+    if settings.guest_crawl_enabled:
+        app.include_router(guest_site_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -356,6 +374,9 @@ if settings.guest_audits_enabled:
     path_receive_timeouts["/api/guest/v1/session"] = settings.guest_request_body_timeout_seconds
     path_body_limits["/api/guest/v1/analyse-url"] = GUEST_ANALYSIS_BODY_BYTES
     path_receive_timeouts["/api/guest/v1/analyse-url"] = settings.guest_request_body_timeout_seconds
+    for path, limit in ((CRAWL_PATH, CRAWL_BODY_BYTES), (DRAFT_PATH, AI_BODY_BYTES), (ASK_PATH, AI_BODY_BYTES)):
+        path_body_limits[path] = limit
+        path_receive_timeouts[path] = settings.guest_request_body_timeout_seconds
 app.add_middleware(
     RequestContextMiddleware,
     max_body_size=settings.max_request_body_size_bytes,

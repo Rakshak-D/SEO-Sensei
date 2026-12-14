@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: ["phase-2d.integration.spec.ts", "phase-s2a.integration.spec.ts"],
+  testMatch: ["phase-2d.integration.spec.ts", "site.integration.spec.ts"],
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),

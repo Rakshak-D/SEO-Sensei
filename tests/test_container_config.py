@@ -67,7 +67,7 @@ def test_caddy_routes_the_spa_and_browser_api_separately_without_credentials() -
     assert "root * /srv" in caddy
     assert "try_files {path} /index.html" in caddy
     assert "request_body" in caddy and "max_size 8KB" in caddy
-    assert caddy.count("reverse_proxy api:8000") == 4
+    assert caddy.count("reverse_proxy api:8000") == 6
     assert 'respond "Not found." 404' in caddy
     assert "dashboard:8501" not in caddy
     assert "Authorization delete" in caddy
@@ -94,6 +94,8 @@ def test_caddy_guest_ingress_is_same_origin_scoped_and_turnstile_csp_is_narrow()
     assert "reverse_proxy" not in guest_block
     assert app_site.count('header Cache-Control "no-store"') >= 2
     assert "max_size 4KB" in app_site
+    assert "@guest_crawl path /api/guest/v1/crawl" in app_site
+    assert "@guest_ai path /api/guest/v1/drafts /api/guest/v1/ask" in app_site
 
 
 def test_browser_session_namespace_is_private_on_the_api_host() -> None:

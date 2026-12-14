@@ -53,7 +53,7 @@ extension, then configure its API origin and token through the options page.
 
 ## React frontend and local demonstration
 
-The Evidence Ledger application under `web/` uses Node.js 24.x, npm, React,
+The application under `web/` uses Node.js 24.x, npm, React,
 TypeScript, and Vite. `frontend/` remains the separate Manifest V3 Chrome
 extension. Install and run the fixture-backed local UI with:
 
@@ -69,10 +69,21 @@ npm run test:e2e
 npm run build
 ```
 
-The Vite server does not proxy to FastAPI. Without the same-origin HTTPS API, the UI reports live audits unavailable and offers the
-explicit Northstar Solar fictional example. A failed live API call never falls
-back to that fixture. The fixture equality check compares `web/public/fixtures/`
-with `design/seo-sensei/fixtures/`.
+For live crawls without containers, run `npm run studio` from `web/`. It starts
+the API on loopback port 8000 and Vite on `http://localhost:5173`. Vite stands in
+for Caddy and forwards `/api`; the API keeps its origin, session and CSRF checks.
+The settings in `web/scripts/dev.mjs` are for loopback only.
+
+With `npm run dev` alone, live crawling is reported as switched off and the
+fictional Saltmarsh Ferries example still works. A failed live call never falls
+back to an example. `web/public/fixtures/saltmarsh.json` is the real crawler's
+output for that fictional site. After changing the crawler or an analysis rule,
+rebuild it with `python -m tools.build_example_site`; a test fails if it is stale.
+`saltmarsh-ai.json` is recorded Gemini output and is not rebuilt.
+
+`web/src/site/` is the crawl app. `web/src/app/OperatorApp.tsx` is the signed-in
+page review, loaded separately at `/?access=operator`. The fixture equality check compares `web/public/fixtures/`
+with `design/seo-sensei/fixtures/` for the page review example.
 
 The frontend browser suite saves captures under each test's output directory in
 `web/test-results/`. To repeat the fixture-backed suite across the three

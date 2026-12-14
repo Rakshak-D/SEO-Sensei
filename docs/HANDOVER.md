@@ -1,5 +1,15 @@
 # SEO Sensei handover
 
+## Site crawler, 12 December 2026
+
+The product is now a whole-site crawler. The guest single-page screens (Page X-ray, On-page, Previews, Fix list) were removed from `web/`; commit `695578f` has them. Their API route remains, and the signed-in page review, dashboard and extension still work from the single-page analyzer.
+
+- `backend/app/site/` holds the crawler, robots and sitemap parsing, and site analysis. `backend/app/api/guest_site.py` holds the routes. `web/src/site/` holds the app.
+- To add a site-wide rule, add a job in `analysis.py` and rebuild the example.
+- Not yet verified: the Docker and Caddy path for the new routes, production Turnstile with crawls, physical phones, screen readers, and crawls above 60 pages.
+
+The sections below describe the state before that change.
+
 The implementation in this checkout preserves qualification commit `573ef7125487a796e0cada306bacb744d8bb3794` and its history. This cleanup removed generated evidence and consolidated historical notes. Previous reports and captures remain available from that commit in Git history.
 
 ## Working system

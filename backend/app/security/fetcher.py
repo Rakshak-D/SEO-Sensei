@@ -24,6 +24,8 @@ from .url_policy import ValidatedURL, resolve_safe_addresses, validate_url
 
 logger = logging.getLogger("seo_sensei.fetcher")
 HTML_CONTENT_TYPES = frozenset({"text/html", "application/xhtml+xml"})
+# Crawl control files. Only robots.txt and sitemap retrieval accept these types.
+CONTROL_CONTENT_TYPES = frozenset({"text/plain", "text/xml", "application/xml"})
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
 
@@ -44,6 +46,9 @@ class FetchResult:
     robots_headers: tuple[str, ...] = ()
     link_headers: tuple[str, ...] = ()
     document_encoding: DocumentEncoding | None = None
+    # A cross-host redirect is never followed. Its policy-checked address is
+    # reported so a caller can decide to start a separate, fully checked fetch.
+    refused_redirect: str | None = None
 
     @property
     def succeeded(self) -> bool:
@@ -195,10 +200,18 @@ class SafeFetcher:
         await asyncio.gather(*(entry.client.aclose() for entry in self._clients))
 
     async def fetch_url(self, url: str, request_id: str | None = None) -> FetchResult:
+        return await self._observed_fetch(url, request_id, HTML_CONTENT_TYPES)
+
+    async def fetch_control_file(self, url: str, request_id: str | None = None) -> FetchResult:
+        """Fetch robots.txt or a sitemap under the same destination and size rules."""
+
+        return await self._observed_fetch(url, request_id, CONTROL_CONTENT_TYPES)
+
+    async def _observed_fetch(self, url: str, request_id: str | None, content_types: frozenset[str]) -> FetchResult:
         started = time.perf_counter()
         result: FetchResult | None = None
         try:
-            result = await self._fetch_url(url, request_id=request_id)
+            result = await self._fetch_url(url, request_id=request_id, content_types=content_types)
             return result
         finally:
             if self._metrics is not None:
@@ -216,8 +229,13 @@ class SafeFetcher:
                 },
             )
 
-    async def _fetch_url(self, url: str, request_id: str | None = None) -> FetchResult:
-        """Fetch bounded HTML while validating every connection and redirect."""
+    async def _fetch_url(
+        self,
+        url: str,
+        request_id: str | None = None,
+        content_types: frozenset[str] = HTML_CONTENT_TYPES,
+    ) -> FetchResult:
+        """Fetch a bounded document while validating every connection and redirect."""
 
         started = time.perf_counter()
         try:
@@ -266,7 +284,10 @@ class SafeFetcher:
                             redirect_count,
                             redirects,
                         )
-                    request = client.build_request("GET", current.url)
+                    headers = {"Accept": "text/plain, application/xml, text/xml"}
+                    request = client.build_request(
+                        "GET", current.url, headers=headers if content_types is CONTROL_CONTENT_TYPES else None
+                    )
                     response = await asyncio.wait_for(client.send(request, stream=True), timeout=remaining)
                 except FetchError as exc:
                     return self._failure(requested_url, exc.code, started, current.url, redirect_count, redirects)
@@ -350,6 +371,7 @@ class SafeFetcher:
                                 redirect_count,
                                 redirects,
                                 response.status_code,
+                                refused_redirect=next_url.url,
                             )
                         redirects.append(next_url.url)
                         current = next_url
@@ -367,7 +389,7 @@ class SafeFetcher:
                             content_type,
                             content_length,
                         )
-                    if content_type not in HTML_CONTENT_TYPES:
+                    if content_type not in content_types:
                         return self._failure(
                             requested_url,
                             FetchErrorCode.UNSUPPORTED_CONTENT_TYPE,
@@ -499,8 +521,10 @@ class SafeFetcher:
         content_type: str | None = None,
         content_length: int | None = None,
         request_id: str | None = None,
+        refused_redirect: str | None = None,
     ) -> FetchResult:
         return FetchResult(
+            refused_redirect=refused_redirect,
             requested_url=requested_url,
             final_url=final_url,
             status_code=status_code,

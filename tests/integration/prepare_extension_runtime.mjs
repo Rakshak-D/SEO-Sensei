@@ -43,6 +43,7 @@ const yaml = [
   '      GUEST_AUDITS_ENABLED: "true"',
   '      GUEST_APP_ORIGIN: "https://seo-sensei.localhost:8443"',
   '      GUEST_TURNSTILE_TEST_MODE: "true"',
+  '      GUEST_CRAWL_ENABLED: "true"',
   "",
 ].join("\n");
 writeFileSync(composeOverride, yaml, { flag: "wx" });

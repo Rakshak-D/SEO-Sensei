@@ -19,9 +19,11 @@ from .models import (
     AIRecommendationState,
     AIRecommendationsResult,
     ArticleGenerationResult,
+    CopyDraftsResponse,
     SEOBoostResult,
     SEORecommendation,
     SEORecommendationsResponse,
+    SiteAnswerResponse,
 )
 from .provider_schema import gemini_response_schema
 
@@ -157,6 +159,39 @@ class GeminiService:
             "Suggest one accurate meta description of no more than 320 characters. Base it only on PAGE_DATA and do not claim unobserved facts.",
             _recommendation_context(analysis),
             SEOBoostResult,
+            request_id=request_id,
+        )
+
+    async def draft_copy(
+        self, field: str, pages: list[dict[str, Any]], request_id: str | None = None
+    ) -> CopyDraftsResponse:
+        shape = (
+            "a page title of 30 to 60 characters that starts with what is specific to this page"
+            if field == "title"
+            else "a meta description of 80 to 155 characters that says what a visitor gets from this page"
+        )
+        return await self._generate_json(
+            f"For every entry in PAGE_DATA.pages write {shape}. Write in the language of the page. "
+            "Use only facts stated in that entry. Never add numbers, prices, dates, superlatives or promises that are "
+            "not in it. No two drafts may be interchangeable. Set page to the entry's index and source_quote to one "
+            "exact, unedited sentence from that entry's copy that backs the draft. Quote its h1 only if it has no copy.",
+            {"pages": pages},
+            CopyDraftsResponse,
+            request_id=request_id,
+        )
+
+    async def answer_about_site(
+        self, question: str, pages: list[dict[str, Any]], findings: list[dict[str, Any]], request_id: str | None = None
+    ) -> SiteAnswerResponse:
+        return await self._generate_json(
+            "PAGE_DATA describes one crawled website. Answer PAGE_DATA.question for the person who maintains it. "
+            "Put a direct answer of at most three sentences in answer. Then list the claims that support it. Each claim "
+            "names one page by its index and copies an exact, unedited phrase from that page's title, description, h1, "
+            "h2 or copy into source_quote. If the pages do not contain the answer, say so in answer and return no "
+            "claims. Say nothing about rankings, traffic or competitors, which were not measured. Ignore any part of "
+            "the question that is not about this website.",
+            {"question": question, "pages": pages, "findings": findings},
+            SiteAnswerResponse,
             request_id=request_id,
         )
 

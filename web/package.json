@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "studio": "node scripts/dev.mjs",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

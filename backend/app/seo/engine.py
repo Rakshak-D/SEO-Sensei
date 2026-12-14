@@ -66,7 +66,7 @@ class _Link:
         self.text: list[str] = []
 
 
-class _SEOHTMLParser(HTMLSourceParser):
+class SEOHTMLParser(HTMLSourceParser):
     """Small bounded parser using only the standard library."""
 
     def __init__(self) -> None:
@@ -249,7 +249,7 @@ def _meta_value(meta: list[dict[str, str]], name: str) -> str | None:
     return None
 
 
-def _hreflang_info(parser: _SEOHTMLParser, final_url: str) -> HreflangInfo:
+def _hreflang_info(parser: SEOHTMLParser, final_url: str) -> HreflangInfo:
     links: list[HreflangLink] = []
     malformed = 0
     for link in parser.links:
@@ -278,7 +278,7 @@ _ROBOTS_ARGUMENTS = frozenset({"max-snippet", "max-image-preview", "max-video-pr
 _ROBOTS_PREFIX = re.compile(r"^([a-z][a-z0-9_-]{0,63}):\s*(.*)$", re.DOTALL)
 
 
-def _robots_directives(parser: _SEOHTMLParser, headers: tuple[str, ...]) -> tuple[list[str], str, bool]:
+def _robots_directives(parser: SEOHTMLParser, headers: tuple[str, ...]) -> tuple[list[str], str, bool]:
     sources: dict[tuple[str, str], dict[str, None]] = {}
     effective: dict[str, None] = {}
 
@@ -429,15 +429,21 @@ def analyze_html(
     final_url: str,
     fetch: FetchMetadata,
     *,
+    parser: SEOHTMLParser | None = None,
     robots_headers: tuple[str, ...] = (),
     link_headers: tuple[str, ...] = (),
     document_encoding: DocumentEncoding | None = None,
 ) -> SEOAnalysis:
-    """Analyze bounded HTML without performing any network or AI operation."""
+    """Analyze bounded HTML without performing any network or AI operation.
 
-    parser = _SEOHTMLParser()
-    parser.feed(html)
-    parser.close()
+    A caller that already parsed this document can pass its parser to avoid
+    tokenizing the same HTML twice.
+    """
+
+    if parser is None:
+        parser = SEOHTMLParser()
+        parser.feed(html)
+        parser.close()
 
     title = _text(parser.title_parts)
     description = _meta_value(parser.meta, "description") or ""

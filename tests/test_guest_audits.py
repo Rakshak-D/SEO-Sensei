@@ -386,7 +386,7 @@ def test_guest_bootstrap_rejects_malformed_or_conflicting_framing_before_receive
 
 
 def test_guest_bootstrap_incomplete_chunked_body_times_out_without_admission(monkeypatch: pytest.MonkeyPatch) -> None:
-    main = _load_main(monkeypatch, settings={"GUEST_REQUEST_BODY_TIMEOUT_SECONDS": "0.01"})
+    main = _load_main(monkeypatch, settings={"GUEST_REQUEST_BODY_TIMEOUT_SECONDS": "0.05"})
     with TestClient(main.app, base_url=ORIGIN) as client:
         receive_calls = 0
         receive_cancelled = False

@@ -1,34 +1,44 @@
 # SEO Sensei visual direction
 
-An inspection bench for developers and site owners. The opening composition references the annotated sheets and exposed layers of a print registration table.
+A website is a network, and a crawler rides it. The interface borrows from printed railway information: the network map, the timetable and the station sign. Each borrowed part does a job. Lines are site sections, stations are pages, and shaded bands are clicks from the start page.
 
-Zajno's OPTIKKA concept makes the input-to-output transformation visible. SEO Sensei uses a page that separates into clickable inspection layers. A static flow diagram was too passive. A cinematic scroll sequence would compete with the form and add rendering cost. The composition uses HTML and CSS, with optional motion on selection and the audit form first in reading order.
+## Rules
 
-## Tokens
+- **Yellow is the page; ink does the work.** The landing page, the live crawl and the workspace header are timetable yellow. Reading and working surfaces are white.
+- **Line colours mean sections.** They appear on the map and wherever that section is named, and nowhere else.
+- **Red means a problem.** Never use it for decoration or a primary button.
+- **A station's shape carries its state**, so colour is never the only signal: open ring, red no-entry disc (kept out of search), red cross (broken), dashed ring (no link leads there).
+- **Structure comes from rules and space.** No shadows, gradients or floating cards. Corners are square or 2px.
+- **No label above a heading.** If a heading needs one, rewrite the heading.
+
+## Colour
 
 | Role | Value |
 | --- | --- |
-| Paper | #FAFAF7 |
-| Sheet | #FFFFFF |
-| Desk | #EEEDE8 |
-| Ink | #14130F |
-| Muted ink | #5C5952 |
-| Rule | #DDD8CF |
-| Accent | #C53B1A |
-| Spacing | 4px base |
-| Radius | 8px for controls, square paper edges |
-| Border | 1px solid |
+| Timetable yellow | `#ffc91f` |
+| Pale yellow, hover and evidence | `#fff3c4` |
+| Ink | `#16150f` |
+| Secondary ink | `#4a483d`, `#66634f` |
+| Paper, second paper | `#ffffff`, `#f6f4ec` |
+| Rule | `#d8d4c5` |
+| Problem | `#cf2318` |
+| Improved | `#00694f` |
+| Lines 1 to 8 | `#0a4da2` `#00735c` `#b3136b` `#7b4416` `#5a379b` `#006d94` `#5b6400` `#57544a` |
 
-Hanken Grotesk handles display and body. JetBrains Mono is reserved for measured values and source labels. Both are self-hosted as WOFF2 with their full glyph sets, variable axes and original license notices. Fingerprinted font URLs allow repeat visits to reuse the browser cache. The display scale grows roughly 1.25× per step from a 16px base.
+Tokens live in `web/src/site/styles/base.css`. `web/src/styles/tokens.css` maps the same palette onto the signed-in page review.
 
-At desktop widths, audit entry sits beside an exploded page whose selected layer expands into an annotation at the foot of the sheet. At narrow widths the form and example link precede the inspection layers. The workspace keeps its established evidence, priority and report navigation patterns. Short rules and semantic emphasis support scanning.
+## Type
 
-Omit generic gradients, glass panels, fake metrics, decorative dashboard charts and automatic motion. The inspection labels correspond to evidence the app actually reports. Use real results in the named fictional example.
+Sofia Sans for headings and text. Sofia Sans Semi Condensed for tables, counts and map labels, where the width matters. JetBrains Mono only for code the reader may copy. All are self-hosted under the SIL Open Font License; the notices are in `web/public/assets/`.
 
-Page X-ray keeps the selected evidence aligned with keyboard focus when scrolling shifts the page under a stationary pointer. Move the pointer deliberately to preview another finding. The schematic and its tokens stay consistent across input modes.
+## Motion
 
-The guest and operator skip links are the first keyboard stops, including in browser configurations that omit ordinary links from sequential focus.
+One authored moment: the map builds itself as pages arrive, with track drawn out to each new station. The landing page replays a recorded crawl of the fictional example and says so. Elsewhere, motion is limited to short state changes. With reduced motion the finished map appears at once.
 
-## Keyboard focus in the compact report
+## Map
 
-The fixed bottom report navigation reserves its height and the device safe area in the scrolling viewport. Keyboard focus brings a report control into view immediately. The focused control and its existing outline sit above the navigation at narrow widths and desktop zoom.
+`mapLayout.ts` places stations and `NetworkMap.tsx` draws them. Track is level, vertical or at 45 degrees. Below 760px, `LineStrips` shows each section as a vertical line instead. Arrow keys move between stations and Enter opens one.
+
+## Words
+
+Name the page, the number and the fix. Say what the crawler saw rather than what Google thinks. Label the example as fictional and AI text as a draft wherever they appear.

@@ -101,7 +101,7 @@ def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-async def _read_bounded_json(request: Request) -> bytes:
+async def _read_bounded_json(request: Request, limit: int = GUEST_ANALYSIS_BODY_BYTES) -> bytes:
     media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
     if media_type != "application/json":
         raise APIError(UNSUPPORTED_MEDIA_TYPE, "A JSON analysis request is required.", 415)
@@ -109,7 +109,7 @@ async def _read_bounded_json(request: Request) -> bytes:
     body = bytearray()
     try:
         async for chunk in request.stream():
-            if len(body) + len(chunk) > GUEST_ANALYSIS_BODY_BYTES:
+            if len(body) + len(chunk) > limit:
                 raise APIError(REQUEST_TOO_LARGE, "The analysis request is too large.", 413)
             body.extend(chunk)
     except ClientDisconnect as exc:
@@ -194,6 +194,69 @@ def _require_csrf(request: Request, sessions: GuestSessionStore, cookie: str) ->
         raise APIError(CSRF_REJECTED, "The request could not be verified.", 403)
 
 
+async def verify_challenge(request: Request, raw_token: object | None) -> None:
+    """Spend one fresh bot-check token. Local test mode skips the provider only."""
+
+    settings: Settings = request.app.state.settings
+    token = _validate_challenge_token(raw_token)
+    if settings.guest_turnstile_test_mode:
+        return
+    if token is None:
+        raise APIError(BOT_VERIFICATION_FAILED, "Complete the bot check and try again.", 403)
+    unavailable = APIError(
+        BOT_VERIFICATION_UNAVAILABLE,
+        "Bot verification is temporarily unavailable.",
+        503,
+        headers={"Retry-After": "30"},
+    )
+    try:
+        if not request.app.state.guest_turnstile_replay_guard.claim(token):
+            raise APIError(BOT_VERIFICATION_FAILED, "Complete a fresh bot check and try again.", 403)
+    except ReplayRegistryFull:
+        raise unavailable from None
+    verifier = getattr(request.app.state, "guest_turnstile_verifier", None)
+    if verifier is None:
+        raise unavailable
+    try:
+        verified = await verifier.verify(token)
+    except TurnstileUnavailable:
+        raise unavailable from None
+    if not verified:
+        raise APIError(BOT_VERIFICATION_FAILED, "Complete the bot check and try again.", 403)
+
+
+def require_guest(request: Request) -> tuple[GuestSession, str]:
+    """Check origin, session and CSRF, then return the session and client address."""
+
+    _require_secure_host_origin(request, origin_required=True)
+    settings: Settings = request.app.state.settings
+    sessions: GuestSessionStore = request.app.state.guest_sessions
+    cookie = _guest_cookie(request)
+    session = sessions.get(cookie)
+    if session is None or cookie is None:
+        raise APIError(GUEST_SESSION_REQUIRED, "A valid guest session is required.", 401)
+    _require_csrf(request, sessions, cookie)
+    return session, client_ip(request, tuple(settings.trusted_proxy_networks))
+
+
+def check_public_url(raw_url: str, settings: Settings) -> str:
+    """Reject malformed and literal private destinations before any fetch."""
+
+    try:
+        validated = validate_url(raw_url, settings)
+        # Literal destinations can be rejected without DNS. Hostname resolution
+        # and all redirects remain exclusively in SafeFetcher.
+        try:
+            ipaddress.ip_address(validated.hostname)
+        except ValueError:
+            pass
+        else:
+            classify_ip(validated.hostname)
+    except FetchError as exc:
+        raise api_error_for_fetch_failure(exc.code) from None
+    return validated.url
+
+
 def _limited(exc: GuestLimitExceeded) -> APIError:
     return APIError(
         RATE_LIMITED,
@@ -256,21 +319,19 @@ async def guest_session(request: Request, response: Response) -> dict[str, Any]:
             samesite="lax",
             path="/",
         )
-        return {
-            "csrf_token": csrf_token,
-            "expires_in": max_age,
-            "bot_check_required": challenge_required,
-            "turnstile_sitekey": settings.guest_turnstile_sitekey if challenge_required else None,
-            "turnstile_action": turnstile_action,
-        }
-
-    return {
+    payload = {
         "csrf_token": csrf_token,
         "expires_in": max_age,
         "bot_check_required": challenge_required,
         "turnstile_sitekey": settings.guest_turnstile_sitekey if challenge_required else None,
         "turnstile_action": turnstile_action,
     }
+    if settings.guest_crawl_enabled:
+        payload["crawl_max_pages"] = settings.guest_crawl_max_pages
+        payload["ai_available"] = (
+            settings.guest_ai_enabled and getattr(request.app.state, "gemini_service", None) is not None
+        )
+    return payload
 
 
 @router.post(
@@ -287,17 +348,9 @@ async def guest_session(request: Request, response: Response) -> dict[str, Any]:
 async def analyse_guest_url(request: Request) -> SEOAnalysis:
     """Perform one deterministic audit behind guest-session and abuse controls."""
 
-    _require_secure_host_origin(request, origin_required=True)
-    sessions: GuestSessionStore = request.app.state.guest_sessions
-    cookie = _guest_cookie(request)
-    session: GuestSession | None = sessions.get(cookie)
-    if session is None or cookie is None:
-        raise APIError(GUEST_SESSION_REQUIRED, "A valid guest session is required.", 401)
-    _require_csrf(request, sessions, cookie)
-
+    session, address = require_guest(request)
     settings: Settings = request.app.state.settings
     limits: GuestAnalysisLimits = request.app.state.guest_analysis_limits
-    address = client_ip(request, tuple(settings.trusted_proxy_networks))
     if not settings.guest_turnstile_test_mode:
         try:
             limits.admit_bot_attempt(address)
@@ -305,67 +358,20 @@ async def analyse_guest_url(request: Request) -> SEOAnalysis:
             raise _limited(exc) from None
 
     payload, raw_challenge_token = _parse_payload(await _read_bounded_json(request))
-    try:
-        validated_url = validate_url(payload.url, settings)
-        # Literal destinations can be rejected without DNS. Hostname resolution
-        # and all redirects remain exclusively in SafeFetcher.
-        try:
-            ipaddress.ip_address(validated_url.hostname)
-        except ValueError:
-            pass
-        else:
-            classify_ip(validated_url.hostname)
-    except FetchError as exc:
-        raise api_error_for_fetch_failure(exc.code) from None
-
+    url = check_public_url(payload.url, settings)
     try:
         lease: GuestAuditLease = limits.admit_audit(session.visitor_id, address)
     except GuestLimitExceeded as exc:
         raise _limited(exc) from None
 
     try:
-        token: str | None = None
-        token = _validate_challenge_token(raw_challenge_token)
-        if not settings.guest_turnstile_test_mode:
-            if token is None:
-                raise APIError(BOT_VERIFICATION_FAILED, "Complete the bot check and try again.", 403)
-            replay_guard = request.app.state.guest_turnstile_replay_guard
-            try:
-                if not replay_guard.claim(token):
-                    raise APIError(BOT_VERIFICATION_FAILED, "Complete a fresh bot check and try again.", 403)
-            except ReplayRegistryFull:
-                raise APIError(
-                    BOT_VERIFICATION_UNAVAILABLE,
-                    "Bot verification is temporarily unavailable.",
-                    503,
-                    headers={"Retry-After": "30"},
-                ) from None
-
-            verifier = getattr(request.app.state, "guest_turnstile_verifier", None)
-            if verifier is None:
-                raise APIError(
-                    BOT_VERIFICATION_UNAVAILABLE,
-                    "Bot verification is temporarily unavailable.",
-                    503,
-                    headers={"Retry-After": "30"},
-                )
-            try:
-                verified = await verifier.verify(token)
-            except TurnstileUnavailable:
-                raise APIError(
-                    BOT_VERIFICATION_UNAVAILABLE,
-                    "Bot verification is temporarily unavailable.",
-                    503,
-                    headers={"Retry-After": "30"},
-                ) from None
-            if not verified:
-                raise APIError(BOT_VERIFICATION_FAILED, "Complete the bot check and try again.", 403)
+        await verify_challenge(request, raw_challenge_token)
 
         lease.commit()
         try:
             async with asyncio.timeout(settings.guest_analysis_timeout_seconds):
                 result = await get_full_seo_analysis_for_url(
-                    validated_url.url,
+                    url,
                     fetcher=request.app.state.safe_fetcher,
                     request_id=getattr(request.state, "request_id", None),
                 )

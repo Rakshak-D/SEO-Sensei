@@ -114,6 +114,11 @@ and is limited to one API process.
 Never commit `.env`, put secrets in a Dockerfile, or pass credentials in image
 build arguments.
 
+Site crawls and visitor AI are switched on separately with
+`GUEST_CRAWL_ENABLED` and `GUEST_AI_ENABLED`; both need guest audits enabled.
+See the [security model](security.md#opt-in-site-crawls-and-visitor-ai) for
+their limits before allowing public traffic.
+
 Anonymous guest audits also remain disabled by default. Enabling them requires
 an exact HTTPS `GUEST_APP_ORIGIN`, production Turnstile credentials, and a
 separate review of the guest quota and capacity settings. Production startup

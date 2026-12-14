@@ -282,7 +282,7 @@ class GuestAnalysisLimits:
         limit = self._options["global_daily"]
         if len(self._global_events) < limit:
             return 0
-        return max(1, math.ceil(self._global_events[0].timestamp + DAY_SECONDS - now))
+        return max(1, math.ceil(round(self._global_events[0].timestamp + DAY_SECONDS - now, 3)))
 
     @staticmethod
     def _window_retry(events: deque[_Event], now: float, per_minute: int, per_hour: int) -> int:
@@ -290,9 +290,9 @@ class GuestAnalysisLimits:
         hour = [event for event in events if event.timestamp > now - HOUR_SECONDS]
         retry = []
         if len(minute) >= per_minute:
-            retry.append(math.ceil(minute[0].timestamp + MINUTE_SECONDS - now))
+            retry.append(math.ceil(round(minute[0].timestamp + MINUTE_SECONDS - now, 3)))
         if len(hour) >= per_hour:
-            retry.append(math.ceil(hour[0].timestamp + HOUR_SECONDS - now))
+            retry.append(math.ceil(round(hour[0].timestamp + HOUR_SECONDS - now, 3)))
         return max(1, max(retry)) if retry else 0
 
     def _purge(self, now: float) -> None:

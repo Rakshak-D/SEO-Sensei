@@ -198,10 +198,10 @@ class BrowserAnalysisLimits:
         minute_events = [event for event in events if event.timestamp > now - WINDOW_MINUTE_SECONDS]
         retry_values: list[int] = []
         if len(minute_events) >= minute_limit:
-            retry_values.append(max(1, math.ceil(minute_events[0].timestamp + WINDOW_MINUTE_SECONDS - now)))
+            retry_values.append(max(1, math.ceil(round(minute_events[0].timestamp + WINDOW_MINUTE_SECONDS - now, 3))))
         hour_events = [event for event in events if event.timestamp > now - WINDOW_HOUR_SECONDS]
         if len(hour_events) >= hour_limit:
-            retry_values.append(max(1, math.ceil(hour_events[0].timestamp + WINDOW_HOUR_SECONDS - now)))
+            retry_values.append(max(1, math.ceil(round(hour_events[0].timestamp + WINDOW_HOUR_SECONDS - now, 3))))
         return max(retry_values, default=0)
 
     def _purge(self, now: float) -> None:

@@ -94,5 +94,10 @@ class ControlledSafeFetcher:
             document_encoding=document_encoding,
         )
 
+    async def fetch_control_file(self, url: str, request_id: str | None = None) -> FetchResult:
+        """The controlled origin publishes neither robots.txt nor a sitemap."""
+
+        return FetchResult(requested_url=url, final_url=url, status_code=404, error=FetchErrorCode.HTTP_ERROR)
+
     async def aclose(self) -> None:
         return None

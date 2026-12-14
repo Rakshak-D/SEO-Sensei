@@ -29,13 +29,12 @@ python -m mypy backend/app
 python tools/security_checks.py
 ```
 
-Validate the extension without a browser:
+Check the extension. The second command installs it in a temporary Chromium
+profile and uses it. See the [extension guide](extension.md).
 
 ```bash
-node --check frontend/popup.js
-node --check frontend/api-client.js
-node --check frontend/options.js
-python -c "import json; json.load(open('frontend/manifest.json', encoding='utf-8'))"
+python -m pytest tests/test_extension_static.py
+cd web && npm run test:extension
 ```
 
 ## Running locally
@@ -48,12 +47,11 @@ streamlit run backend/dashboard.py
 ```
 
 The dashboard uses `API_BASE_URL` and `DASHBOARD_API_ACCESS_TOKEN` for
-server-to-server API calls. Load `frontend/` as an unpacked Manifest V3
-extension, then configure its API origin and token through the options page.
+server-to-server API calls.
 
 ## React frontend and local demonstration
 
-The Evidence Ledger application under `web/` uses Node.js 24.x, npm, React,
+The application under `web/` uses Node.js 24.x, npm, React,
 TypeScript, and Vite. `frontend/` remains the separate Manifest V3 Chrome
 extension. Install and run the fixture-backed local UI with:
 
@@ -69,10 +67,23 @@ npm run test:e2e
 npm run build
 ```
 
-The Vite server does not proxy to FastAPI. Without the same-origin HTTPS API, the UI reports live audits unavailable and offers the
-explicit Northstar Solar fictional example. A failed live API call never falls
-back to that fixture. The fixture equality check compares `web/public/fixtures/`
-with `design/seo-sensei/fixtures/`.
+For live crawls without containers, run `npm run studio` from `web/`. It starts
+the API on loopback port 8000 and Vite on `http://localhost:5173`. Vite stands in
+for Caddy and forwards `/api`; the API keeps its origin, session and CSRF checks.
+The settings in `web/scripts/dev.mjs` are for loopback only. The web app updates as you
+edit it. Stop and start the command after changing Python files: Uvicorn's reloader
+can hang on Windows and keep serving old code.
+
+With `npm run dev` alone, live crawling is reported as switched off and the
+fictional Saltmarsh Ferries example still works. A failed live call never falls
+back to an example. `web/public/fixtures/saltmarsh.json` is the real crawler's
+output for that fictional site. After changing the crawler or an analysis rule,
+rebuild it with `python -m tools.build_example_site`; a test fails if it is stale.
+`saltmarsh-ai.json` is recorded Gemini output and is not rebuilt.
+
+`web/src/site/` is the crawl app. `web/src/app/OperatorApp.tsx` is the signed-in
+page review, loaded separately at `/?access=operator`. The fixture equality check compares `web/public/fixtures/`
+with `design/seo-sensei/fixtures/` for the page review example.
 
 The frontend browser suite saves captures under each test's output directory in
 `web/test-results/`. To repeat the fixture-backed suite across the three
@@ -160,7 +171,7 @@ not approved.
 
 ## CI expectations
 
-GitHub Actions runs Python 3.11 and 3.12 quality checks, extension validation,
+GitHub Actions runs Python 3.11 and 3.12 quality checks, extension installation,
 security checks, Caddy/Compose configuration, container builds, frontend tests,
 and a separate browser-to-Caddy-to-FastAPI HTTPS test with controlled HTML.
 Those tests do not crawl public websites or call Gemini. The integration job
@@ -202,62 +213,3 @@ Unicode terms against the HTTPS analysis endpoint. Add
 `-LoadSmoke` for two short windows that exercise the same request path.
 The measurements describe this local fixture and runtime. Hosted DNS, remote
 origin TLS, production ingress and external providers require separate checks.
-
-## Installed extension runtime check
-
-The authenticated integration job also loads the actual unpacked `frontend/`
-extension into a fresh, headed Playwright Chromium profile. It makes a temporary
-copy with a generated public manifest key only to give that run a known
-extension ID; the private key is never written, and the production manifest is
-untouched. A Compose override allowlists that single generated extension origin
-alongside the existing integration-test origin and supplies a random, masked
-API bearer value. The installed extension's options page and toolbar action
-then exercise the existing FastAPI routes over the loopback HTTPS Caddy stack.
-
-The test uses Chromium's actual toolbar action, `activeTab`, Chrome storage and
-optional-origin permission prompt. The CI runner installs Caddy's generated
-root only into its disposable trust stores; TLS validation remains enabled.
-The API container has no published port, its fetcher is replaced only by the
-existing controlled fixture transport, and Gemini credentials are absent. The
-job uses Xvfb and `xdotool` for the toolbar, permission prompt and native
-keyboard activation in the popup. Recovery scenarios wait for the reopened
-popup to load settings and focus Analyze before sending the key. They verify a
-manual retry after a controlled rate-limit response and a successful HTTPS
-audit after restoring a valid token. The job uploads sanitized screenshots
-without traces or credentials.
-Each test closes and removes only the uniquely created browser profile. CI's
-temporary extension copy is discarded with its runner; the local PowerShell
-command leaves its generated extension copy under `$runtimeRoot` for inspection.
-
-On Windows, the offline extension-options portion can be run in a separate
-Playwright profile without starting the HTTPS stack:
-
-```powershell
-cd web
-$runtimeRoot = Join-Path $env:TEMP ('seo-sensei-extension-check-' + [guid]::NewGuid().ToString('N'))
-$runtime = node ..\tests\integration\prepare_extension_runtime.mjs ..\frontend $runtimeRoot | ConvertFrom-Json
-$env:PHASE2E_EXTENSION_ID = $runtime.extensionId
-$env:PHASE2E_EXTENSION_DIR = $runtime.extensionDirectory
-$env:PHASE2E_EVIDENCE_DIR = 'review/evidence/phase-2e-c'
-npx playwright test --config playwright.extension-runtime.config.ts --grep 'loads the unpacked extension'
-```
-
-This local check verifies installation and options-page storage only. It does
-not verify the toolbar's `activeTab` grant, optional host-permission prompt, or
-HTTPS API integration. Do not trust Caddy's local test CA in a user-owned
-Windows or browser certificate store to claim those checks; use the disposable
-CI runner or a separately isolated Linux test environment.
-
-### Browser extension startup timing
-
-With web dependencies and the bundled Chromium installed, run from the repository root.
-
-```powershell
-node web/scripts/measure-extension-startup.mjs
-```
-
-The command opens the native extension action in a temporary headed Chromium
-profile and emits JSON for the first open and 20 immediate reopens. Keep the
-test browser unobstructed while it runs. It uses disposable settings and stops
-before submitting an audit. Run the command in separate invocations to sample
-first opens across profiles. [Playwright extension setup](https://playwright.dev/docs/chrome-extensions)

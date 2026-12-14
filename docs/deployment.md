@@ -10,7 +10,7 @@ flowchart LR
     Browser -->|same-origin /api/browser/v1| Caddy
     Caddy --> Web[React static assets]
     Caddy --> API[api container :8000]
-    Extension[Chrome extension] -->|API_DOMAIN bearer contract| Caddy
+    Scripts[Bearer clients] -->|API_DOMAIN| Caddy
     Dashboard[Private Streamlit container] --> API
     API --> Fetcher[SafeFetcher]
     API --> Gemini[Optional Gemini service]
@@ -20,8 +20,8 @@ The API and dashboard remain separate processes and images. The extension is a
 browser-loaded artifact and is not part of either image. Caddy serves the Vite
 build at `APP_DOMAIN` and forwards `/api/browser/v1` without stripping its
 prefix to FastAPI. The app route is usable only when browser authentication is
-explicitly enabled with operator-managed accounts. `API_DOMAIN` preserves the
-extension's existing bearer routes and denies the browser-session namespace.
+explicitly enabled with operator-managed accounts. `API_DOMAIN` keeps the
+existing bearer routes and denies the browser-session namespace.
 Streamlit remains available as an internal rollback service and has no Caddy
 route.
 
@@ -85,8 +85,7 @@ Caddy volumes by omitting `--volumes`.
 
 When `APP_DOMAIN` and `API_DOMAIN` resolve to the host, Caddy automatically
 obtains certificates through ACME and redirects HTTP to HTTPS. `APP_DOMAIN`
-serves the static React application; `API_DOMAIN` remains the extension API
-origin. Browser authentication is disabled by default, and public deployment
+serves the static React application; `API_DOMAIN` serves the bearer API. Browser authentication is disabled by default, and public deployment
 or multi-user use is not approved. Enabling browser analysis requires the
 separately reviewed account-file overlay and explicit restricted-user setup;
 do not infer deployment approval from these instructions.
@@ -96,8 +95,8 @@ do not infer deployment approval from these instructions.
 Required for legacy protected API operation:
 
 - `API_ACCESS_TOKEN`
-- `ALLOWED_CORS_ORIGINS` with the exact extension origin (the React app uses
-  same-origin requests and does not require CORS)
+- `ALLOWED_CORS_ORIGINS` with the exact origin of any browser client that calls
+  the bearer API (the React app and the Chrome extension do not need CORS)
 - `APP_DOMAIN`, `API_DOMAIN`, and `ACME_EMAIL` for Caddy-managed HTTPS
 - `TRUSTED_PROXY_NETWORKS`, containing only the configured Caddy peer/network
 
@@ -114,6 +113,11 @@ and is limited to one API process.
 Never commit `.env`, put secrets in a Dockerfile, or pass credentials in image
 build arguments.
 
+Site crawls and visitor AI are switched on separately with
+`GUEST_CRAWL_ENABLED` and `GUEST_AI_ENABLED`; both need guest audits enabled.
+See the [security model](security.md#opt-in-site-crawls-and-visitor-ai) for
+their limits before allowing public traffic.
+
 Anonymous guest audits also remain disabled by default. Enabling them requires
 an exact HTTPS `GUEST_APP_ORIGIN`, production Turnstile credentials, and a
 separate review of the guest quota and capacity settings. Production startup
@@ -126,7 +130,7 @@ application cannot inspect the container orchestrator's replica count. If the
 single-process topology cannot be verified, leave `GUEST_AUDITS_ENABLED=false`
 or introduce a separately reviewed shared coordination system. The shipped
 Caddyfile forwards the guest session and audit endpoints on the application
-host and returns 404 for the guest namespace on the extension API host. The
+host and returns 404 for the guest namespace on the API host. The
 application mounts the endpoints only when guest audits are enabled. Verify the
 deployment hostnames and complete the production Turnstile and capacity checks
 before enabling public traffic.
@@ -167,8 +171,8 @@ arbitrary client headers are ignored. Caddy disables app-domain access logs and
 removes Authorization, Cookie, and CSRF headers plus selected query values from
 API-domain logs. The application never accepts query-string authentication.
 
-Set `ALLOWED_CORS_ORIGINS` to the exact extension origin that needs legacy API
-access. Do not use `*`; CORS is not authentication. The app-domain browser
+Set `ALLOWED_CORS_ORIGINS` to the exact origin of any browser client that needs the
+bearer API. The Chrome extension does not. Do not use `*`; CORS is not authentication. The app-domain browser
 namespace has exact Origin, session, and CSRF checks in FastAPI, plus an 8 KiB
 Caddy body ceiling and a stricter actual streamed-body limit for URL requests.
 The legacy API host retains its 1 MB proxy and application request-body limits.
@@ -260,7 +264,7 @@ If a separate deployment is authorized, set `APP_ENV=production` and
 `GEMINI_API_KEY`. Set `APP_DOMAIN` and `API_DOMAIN` to the reviewed hostnames,
 `ACME_EMAIL` to the certificate contact, and keep
 `TRUSTED_PROXY_NETWORKS=172.30.0.2/32` unless the Compose network is
-deliberately changed. Set `ALLOWED_CORS_ORIGINS` to the exact extension origin;
+deliberately changed. Set `ALLOWED_CORS_ORIGINS` to exact origins only;
 never use `*`. The standard Compose configuration keeps
 `BROWSER_AUTH_ENABLED=false`. Browser enablement requires a separately reviewed
 external account file and remains limited to one API process.
@@ -318,7 +322,7 @@ deployment crawl an arbitrary site solely for validation.
 
 `APP_DOMAIN` serves the React static application. With default settings,
 sign-in and live analysis are unavailable and only the clearly labelled local
-example works. `API_DOMAIN` remains the extension's legacy API origin.
+example works. `API_DOMAIN` serves the bearer API.
 Streamlit has no public Caddy route. Do not use these instructions for a public
 demonstration without a separate access-control and deployment review.
 
@@ -340,7 +344,7 @@ container logs identify the failing service without exposing secrets.
 
 Implemented in this repository: production Compose, private API/dashboard
 services, Caddy HTTPS topology for the React assets and protected browser
-namespace, legacy extension routing, health/readiness probes, non-root
+namespace, bearer API routing, health/readiness probes, non-root
 containers, restart policies, persistent Caddy volumes, and the deployment
 helper. Public deployment and multi-user browser access are not approved.
 

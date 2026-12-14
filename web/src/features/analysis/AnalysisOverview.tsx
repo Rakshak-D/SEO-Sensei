@@ -54,7 +54,6 @@ export function AnalysisOverview({ report, isReanalyzing, reanalysisMessage, onR
       <section className="summary-priorities" aria-labelledby="summary-verdict">
         <div className="summary-verdict-row">
           <div className="summary-verdict-copy">
-            <p className="eyebrow">Page verdict</p>
             <h2 className="summary-verdict" id="summary-verdict" data-testid="report-verdict">{verdict}</h2>
           </div>
           <aside className="score-note" aria-label="Deterministic score">
@@ -74,7 +73,6 @@ export function AnalysisOverview({ report, isReanalyzing, reanalysisMessage, onR
 
         <div className="summary-priority-heading">
           <div>
-            <p className="eyebrow">Prioritized actions</p>
             <h2>Do these first</h2>
           </div>
           <button className="button-link" type="button" onClick={onFindings}>Review all checks</button>
@@ -146,7 +144,6 @@ export function AnalysisOverview({ report, isReanalyzing, reanalysisMessage, onR
       <section className="category-overview" aria-labelledby="category-title">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Coverage by category</p>
             <h2 id="category-title">What the checks cover</h2>
           </div>
           <button className="button-link" type="button" onClick={onFindings}>Review {analysis.checks.length} checks</button>

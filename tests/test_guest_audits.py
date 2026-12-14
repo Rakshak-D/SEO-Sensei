@@ -386,7 +386,7 @@ def test_guest_bootstrap_rejects_malformed_or_conflicting_framing_before_receive
 
 
 def test_guest_bootstrap_incomplete_chunked_body_times_out_without_admission(monkeypatch: pytest.MonkeyPatch) -> None:
-    main = _load_main(monkeypatch, settings={"GUEST_REQUEST_BODY_TIMEOUT_SECONDS": "0.01"})
+    main = _load_main(monkeypatch, settings={"GUEST_REQUEST_BODY_TIMEOUT_SECONDS": "0.05"})
     with TestClient(main.app, base_url=ORIGIN) as client:
         receive_calls = 0
         receive_cancelled = False
@@ -513,7 +513,7 @@ def test_guest_analysis_returns_validated_deterministic_v11_result_without_beare
 
     assert response.status_code == 200
     analysis = SEOAnalysis.model_validate(response.json())
-    assert analysis.deterministic_score.version == "1.7"
+    assert analysis.deterministic_score.version == "1.8"
     assert len(analysis.checks) == 23
     assert fetcher.calls == [SAMPLE_URL]
     if "authorization" in response.request.headers:

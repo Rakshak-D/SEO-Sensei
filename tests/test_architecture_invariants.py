@@ -21,8 +21,8 @@ def test_dashboard_uses_only_the_api_client_boundary() -> None:
 
 
 def test_extension_has_no_server_secret_or_dynamic_html_execution() -> None:
-    for relative in ("frontend/popup.js", "frontend/api-client.js", "frontend/options.js"):
-        source = read(relative)
+    for path in sorted((ROOT / "frontend").glob("*.js")):
+        source = path.read_text(encoding="utf-8")
         assert "innerHTML" not in source
         assert "insertAdjacentHTML" not in source
         assert "eval(" not in source

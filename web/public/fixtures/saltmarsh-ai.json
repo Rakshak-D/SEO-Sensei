@@ -1,0 +1,72 @@
+{
+ "notice": "Recorded from the live drafting and question routes against the fictional example on 12 December 2026.",
+ "model": "gemini-3.1-flash-lite",
+ "titles": [
+  {
+   "url": "https://saltmarsh.example/timetables/summer/",
+   "text": "Summer timetable for Saltmarsh Ferries boat routes",
+   "quote": "Summer timetable",
+   "supported": true,
+   "concern": null
+  },
+  {
+   "url": "https://saltmarsh.example/timetables/winter/",
+   "text": "Winter timetable for Saltmarsh Ferries boat services",
+   "quote": "Winter timetable",
+   "supported": true,
+   "concern": null
+  },
+  {
+   "url": "https://saltmarsh.example/timetables/easter/",
+   "text": "Easter timetable for island ferry connections",
+   "quote": "Easter timetable",
+   "supported": true,
+   "concern": null
+  },
+  {
+   "url": "https://saltmarsh.example/timetables/summer/skerra/",
+   "text": "Summer sailings to Skerra departing Port Ansel",
+   "quote": "Summer sailings to Skerra",
+   "supported": true,
+   "concern": null
+  },
+  {
+   "url": "https://saltmarsh.example/timetables/summer/holm/",
+   "text": "Summer sailings to Holm departing Port Ansel",
+   "quote": "Summer sailings to Holm",
+   "supported": true,
+   "concern": null
+  },
+  {
+   "url": "https://saltmarsh.example/timetables/summer/little-tarn/",
+   "text": "Summer sailings to Little Tarn with return boat",
+   "quote": "Summer sailings to Little Tarn",
+   "supported": true,
+   "concern": null
+  },
+  {
+   "url": "https://saltmarsh.example/timetables/summer/vessay/",
+   "text": "Summer sailings to Vessay with Skerra connection",
+   "quote": "Summer sailings to Vessay",
+   "supported": true,
+   "concern": null
+  }
+ ],
+ "ask": {
+  "question": "What should someone bringing a dog to the islands know before they book?",
+  "answer": "Dogs are allowed to travel on the ferries free of charge, provided they are kept on a lead. Before you book, you should check the ferry company's guidelines regarding where your dog is permitted to sit on the boat. Additionally, be aware that some islands have seasonal restrictions regarding dogs.",
+  "claims": [
+   {
+    "statement": "Dogs travel on the ferry for free while on a lead.",
+    "url": "https://saltmarsh.example/help/dogs/",
+    "quote": "Dogs travel free on leads."
+   },
+   {
+    "statement": "You should check where dogs are allowed to be on each specific vessel.",
+    "url": "https://saltmarsh.example/help/dogs/",
+    "quote": "Where they can sit on each boat and which islands restrict them in spring."
+   }
+  ],
+  "discarded": 0
+ }
+}

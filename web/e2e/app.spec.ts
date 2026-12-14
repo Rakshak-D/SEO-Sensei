@@ -131,7 +131,7 @@ test("supports demo navigation, keyboard focus, filter state, and browser histor
     }
   });
   page.on("request", (request) => {
-    if (new URL(request.url()).origin !== "http://127.0.0.1:4173") unexpectedRequests.push(request.url());
+    if (new URL(request.url()).origin !== "http://127.0.0.1:4183") unexpectedRequests.push(request.url());
   });
   await installAnonymousSession(page);
 
@@ -185,7 +185,7 @@ test("supports demo navigation, keyboard focus, filter state, and browser histor
 test("uses the protected API for live submission and keeps the local example explicitly separate", async ({ page }) => {
   const externalRequests: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).origin !== "http://127.0.0.1:4173") externalRequests.push(request.url());
+    if (new URL(request.url()).origin !== "http://127.0.0.1:4183") externalRequests.push(request.url());
   });
   await installAuthenticatedSession(page);
   await page.goto("/?view=entry&access=operator");
@@ -282,7 +282,7 @@ test("renders v1.1 verdicts, shared counts, priority order, and severity colors 
   const externalRequests: string[] = [];
   let scenario: ReportScenario = "normal";
   page.on("request", (request) => {
-    if (new URL(request.url()).origin !== "http://127.0.0.1:4173") externalRequests.push(request.url());
+    if (new URL(request.url()).origin !== "http://127.0.0.1:4183") externalRequests.push(request.url());
   });
   await installAuthenticatedSession(page, () => resolvedAnalysis(scenario));
 
@@ -302,7 +302,7 @@ test("renders v1.1 verdicts, shared counts, priority order, and severity colors 
 
   async function assertColorPolicy() {
     const verdict = page.getByTestId("report-verdict");
-    expect(await verdict.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(20, 19, 15)");
+    expect(await verdict.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(22, 21, 15)");
     const offenders = await page.locator("body *").evaluateAll((elements) => {
       const isVermilion = (value: string) => {
         const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);

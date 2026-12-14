@@ -1,3 +1,4 @@
+import { Wordmark as Logo } from "../site/Logo";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AnalysisOverview } from "../features/analysis/AnalysisOverview";
 import { FindingDetail } from "../features/analysis/FindingDetail";
@@ -7,14 +8,6 @@ import { loadLocalFixture, type FixtureBundle } from "../features/analysis/loadF
 import { demoReport, type AnalysisReport } from "../features/analysis/report";
 import { PageEntry } from "../features/analysis/PageEntry";
 import { sampleUrl, type SeoCheck } from "../features/analysis/schema";
-import { GuestFixList } from "../features/guest/GuestFixList";
-import { GuestHome } from "../features/guest/GuestHome";
-import { GuestNavigation } from "../features/guest/GuestNavigation";
-import { GuestOnPage } from "../features/guest/GuestOnPage";
-import { GuestPageXray } from "../features/guest/GuestPageXray";
-import { GuestPreviews } from "../features/guest/GuestPreviews";
-import { GuestSummary } from "../features/guest/GuestSummary";
-import { useGuestFlow } from "../features/guest/useGuestFlow";
 import { SignIn } from "../features/auth/SignIn";
 import {
   analyzeUrl,
@@ -38,13 +31,12 @@ type DemoState =
   | { state: "loading" }
   | { state: "ready"; bundle: FixtureBundle }
   | { state: "error"; message: string };
-type FocusRequest = "heading" | "url" | "finding" | "xray" | "error" | "search" | "username";
+type FocusRequest = "heading" | "url" | "finding" | "error" | "search" | "username";
 
 function Wordmark({ onOpenEntry }: { onOpenEntry: () => void }) {
   return (
     <a className="wordmark" href="?view=entry" onClick={(event) => { event.preventDefault(); onOpenEntry(); }}>
-      <span className="wordmark-seo">SEO</span>
-      <span className="wordmark-sensei">Sensei</span>
+      <Logo />
     </a>
   );
 }
@@ -138,21 +130,9 @@ function LostLiveReport({ onChangePage }: { onChangePage: () => void }) {
   );
 }
 
-function LostGuestReport({ onNewAudit }: { onNewAudit: () => void }) {
-  return (
-    <section className="guest-report-page guest-lost-report" aria-labelledby="lost-guest-title">
-      <p className="guest-summary-kicker">Report not stored</p>
-      <h1 id="lost-guest-title" tabIndex={-1}>Start a new audit to see this page again.</h1>
-      <p>This browser does not hold the previous result. The server does not save guest reports or page addresses.</p>
-      <button type="button" className="guest-primary-button" onClick={onNewAudit}>New audit</button>
-    </section>
-  );
-}
-
 function LoadingState({ title, message }: { title: string; message: string }) {
   return (
     <section className="entry-shell" aria-labelledby="loading-title">
-      <p className="eyebrow">Secure analysis</p>
       <h1 id="loading-title" tabIndex={-1}>{title}</h1>
       <p className="form-message" role="status" aria-live="polite">{message}</p>
     </section>
@@ -160,12 +140,11 @@ function LoadingState({ title, message }: { title: string; message: string }) {
 }
 
 function readRoute() {
-  return routeFromSearch(window.location.search);
+  return { ...routeFromSearch(window.location.search), operator: true };
 }
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>(readRoute);
-  const guestFlow = useGuestFlow(!route.operator && route.source !== "demo");
   const [auth, setAuth] = useState<AuthState>({ status: "checking", session: null, message: "Checking the secure sign-in service." });
   const [demo, setDemo] = useState<DemoState>({ state: "idle" });
   const [report, setReport] = useState<AnalysisReport | null>(null);
@@ -175,7 +154,6 @@ export function App() {
   const [analyzing, setAnalyzing] = useState(false);
   const [globalMessage, setGlobalMessage] = useState("");
   const focusRequest = useRef<FocusRequest | null>(null);
-  const guestPointerPosition = useRef<{ x: number; y: number } | null>(null);
   const focusFindingId = useRef("");
   const cameFromFindings = useRef(false);
   const currentRoute = useRef(route);
@@ -205,7 +183,7 @@ export function App() {
   const navigate = useCallback((next: AppRoute, options: { replace?: boolean; focus?: FocusRequest } = {}) => {
     if (options.focus) {
       focusRequest.current = options.focus;
-      if (options.focus === "finding" || options.focus === "xray") focusFindingId.current = next.check;
+      if (options.focus === "finding") focusFindingId.current = next.check;
     }
     const search = routeSearch(next);
     if (options.replace) window.history.replaceState({}, "", search);
@@ -257,10 +235,9 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!route.operator) return;
     const timer = window.setTimeout(() => { void refreshSession(false, false); }, 0);
     return () => window.clearTimeout(timer);
-  }, [refreshSession, route.operator]);
+  }, [refreshSession]);
 
   useEffect(() => {
     if (route.view !== "entry" && route.source === "demo" && demo.state === "idle") {
@@ -278,11 +255,8 @@ export function App() {
       if (previous.view === "detail" && next.view === "findings") {
         focusRequest.current = "finding";
         focusFindingId.current = previous.check;
-      } else if ((previous.view === "xray" || previous.view === "overview") && next.view === "findings" && next.check) {
+      } else if (previous.view === "overview" && next.view === "findings" && next.check) {
         focusRequest.current = "finding";
-        focusFindingId.current = next.check;
-      } else if (next.view === "xray" && next.check) {
-        focusRequest.current = "xray";
         focusFindingId.current = next.check;
       } else if (previous.view !== next.view || previous.source !== next.source) {
         focusRequest.current = "heading";
@@ -297,25 +271,11 @@ export function App() {
     const request = focusRequest.current;
     if (!request) return;
     let target: HTMLElement | null = null;
-    if (request === "url") target = document.getElementById("page-url") ?? document.getElementById("guest-page-url");
+    if (request === "url") target = document.getElementById("page-url");
     if (request === "username") target = document.getElementById("login-username");
     if (request === "finding") {
       target = Array.from(document.querySelectorAll<HTMLElement>("[data-finding-id]"))
         .find((element) => element.dataset.findingId === (focusFindingId.current || route.check)) ?? null;
-    }
-    if (request === "xray") {
-      const selectedPin = Array.from(document.querySelectorAll<HTMLElement>("[data-xray-check]"))
-        .find((element) => element.dataset.xrayCheck === (focusFindingId.current || route.check));
-      target = selectedPin ?? document.getElementById("guest-xray-title");
-      const frame = window.requestAnimationFrame(() => {
-        target?.scrollIntoView?.({ block: "center", inline: "nearest" });
-        target?.focus({ preventScroll: true });
-        if (focusRequest.current === request) focusRequest.current = null;
-      });
-      return () => {
-        window.cancelAnimationFrame(frame);
-        if (focusRequest.current === request) focusRequest.current = null;
-      };
     }
     if (request === "search") target = document.getElementById("finding-search");
     if (request === "heading" || request === "error") target = document.querySelector("main h1[tabindex='-1']");
@@ -329,24 +289,7 @@ export function App() {
     setAnalysisMessage("");
     const currentReport = route.source === "demo" && demo.state === "ready" ? demoReport(demo.bundle) : report;
     if (currentReport) setEntryValue(currentReport.analysis.requested_url);
-    const operator = route.operator || auth.status === "authenticated";
-    navigate({ ...route, view: "entry", source: "live", operator, check: "", q: "", status: "all" }, { focus: "url" });
-  };
-
-  const openGuestHome = () => {
-    cameFromFindings.current = false;
-    setEntryError("");
-    setAnalysisMessage("");
-    guestFlow.startNewAudit();
-    navigate({ ...route, operator: false, source: "live", view: "entry", check: "", q: "", status: "all" }, { focus: "url" });
-  };
-
-  const openOperatorEntry = () => {
-    guestFlow.startNewAudit();
-    setEntryError("");
-    navigate({ ...route, operator: true, source: "live", view: "entry", check: "", q: "", status: "all" }, {
-      focus: auth.status === "authenticated" ? "url" : "username",
-    });
+    navigate({ ...route, view: "entry", source: "live", check: "", q: "", status: "all" }, { focus: "url" });
   };
 
   const openDemo = () => {
@@ -355,7 +298,6 @@ export function App() {
     setAnalysisMessage("");
     setEntryValue(sampleUrl);
     setLiveReport(null);
-    guestFlow.startNewAudit();
     navigate({ ...route, source: "demo", view: "overview", mode: "review", q: "", status: "all", check: "" }, { focus: "heading" });
   };
 
@@ -530,84 +472,13 @@ export function App() {
 
   const changeView = (next: AppRoute, replace = false) => navigate(next, { replace, focus: "heading" });
 
-  const guestReport: AnalysisReport | null = guestFlow.state.report
-    ? { source: "guest", analysis: guestFlow.state.report }
-    : null;
   let activeReport: AnalysisReport | null = report;
   if (route.source === "demo" && demo.state === "ready") activeReport = demoReport(demo.bundle);
   else if (route.source === "demo") activeReport = null;
-  else if (route.source === "guest") activeReport = guestReport;
-  else if (!route.operator || auth.status !== "authenticated" || report?.source !== "live") activeReport = null;
+  else if (auth.status !== "authenticated" || report?.source !== "live") activeReport = null;
 
   let view: ReactNode;
-  const guestJourney = !route.operator;
-  if (guestJourney) {
-    if (route.view === "entry") {
-      view = <GuestHome
-        flow={guestFlow.state}
-        initialUrl={guestReport?.analysis.requested_url ?? ""}
-        onReturnToReport={guestReport ? () => {
-          guestFlow.cancel();
-          navigate({ ...route, source: "guest", view: "overview", check: "" }, { focus: "heading" });
-        } : undefined}
-        onAnalyze={(url) => {
-          setEntryValue(url);
-          void guestFlow.analyze(url).then((analysis) => {
-            if (!analysis || currentRoute.current.operator || currentRoute.current.view !== "entry") return;
-            setEntryValue(analysis.requested_url);
-            navigate({ ...currentRoute.current, operator: false, source: "guest", view: "overview", check: "", mode: "review", status: "all", q: "" }, { focus: "heading" });
-          });
-        }}
-        onCancel={guestFlow.cancel}
-        onRetry={guestFlow.retry}
-        onChallengeReady={guestFlow.challengeStarted}
-        onChallenge={guestFlow.acceptChallenge}
-        onChallengeExpired={guestFlow.challengeExpired}
-        onChallengeFailed={guestFlow.challengeFailed}
-        onOpenExample={openDemo}
-      />;
-    } else if (route.source === "guest" && !activeReport) {
-      view = <LostGuestReport onNewAudit={openGuestHome} />;
-    } else if (route.source === "demo" && demo.state === "loading") {
-      view = <LoadingState title="Opening the Northstar example." message="Loading the bundled fictional page and its analysis. No website request is made." />;
-    } else if (route.source === "demo" && demo.state === "error") {
-      view = <FixtureRecovery route={route} message={demo.message} onRetry={() => void loadDemo()} onChangePage={openGuestHome} />;
-    } else if (activeReport && route.view === "overview") {
-      view = <GuestSummary
-        report={activeReport}
-        previousReport={activeReport.source === "guest" ? guestFlow.state.previousReport : null}
-        onReaudit={activeReport.source === "guest" ? () => navigate(
-          { ...route, view: "entry", check: "", q: "", status: "all" }, { focus: "url" },
-        ) : undefined}
-        onSeeFix={(checkId) => navigate({ ...route, view: "findings", check: checkId, mode: "review", q: "", status: "all" }, { focus: "finding" })}
-        onReviewAll={() => navigate({ ...route, view: "findings", check: "", mode: "review", q: "", status: "all" }, { focus: "heading" })}
-        onOpenXray={() => navigate({ ...route, view: "xray", check: "" }, { focus: "xray" })}
-      />;
-    } else if (activeReport && route.view === "findings") {
-      view = <GuestFixList key={route.check} report={activeReport} route={route} onNavigate={navigate}
-        onShowOnXray={(checkId) => navigate({ ...route, view: "xray", check: checkId }, { focus: "xray" })} />;
-    } else if (activeReport && route.view === "xray") {
-      view = <GuestPageXray
-        report={activeReport}
-        route={route}
-        pointerPosition={guestPointerPosition}
-        onOpenFix={(checkId) => navigate({ ...route, view: "findings", check: checkId, mode: "review", q: "", status: "all" }, { focus: "finding" })}
-        onNavigate={navigate}
-      />;
-    } else if (activeReport && route.view === "on-page") {
-      view = <GuestOnPage report={activeReport} onSeeFix={(checkId) => navigate({ ...route, view: "findings", check: checkId, mode: "review", q: "", status: "all" }, { focus: "finding" })} />;
-    } else if (activeReport && route.view === "previews") {
-      view = <GuestPreviews report={activeReport} onSeeFix={(checkId) => navigate({ ...route, view: "findings", check: checkId, mode: "review", q: "", status: "all" }, { focus: "finding" })} />;
-    } else if (activeReport) {
-      view = <section className="guest-report-page guest-lost-report" aria-labelledby="guest-page-unavailable">
-        <p className="guest-summary-kicker">Page unavailable</p>
-        <h1 id="guest-page-unavailable" tabIndex={-1}>This report page is not part of this review.</h1>
-        <button type="button" className="guest-primary-button" onClick={() => navigate({ ...route, view: "overview", check: "" }, { focus: "heading" })}>Return to Summary</button>
-      </section>;
-    } else {
-      view = <LoadingState title="Preparing the report." message="The result is being validated before it is shown." />;
-    }
-  } else if (route.view === "entry") {
+  if (route.view === "entry") {
     if (auth.status === "checking") {
       view = <LoadingState title="Checking the sign-in service." message={auth.message} />;
     } else if (auth.status === "signingOut") {
@@ -676,30 +547,6 @@ export function App() {
       : route.view === "entry" ? auth.status === "authenticated" ? "Protected analysis" : "Sign in"
         : route.source === "live" ? "Live analysis" : "Report unavailable";
 
-  if (guestJourney) {
-    return (
-      <div className="guest-app" onPointerMove={(event) => {
-        if (event.pointerType === "mouse" || event.pointerType === "pen") {
-          guestPointerPosition.current = { x: event.clientX, y: event.clientY };
-        }
-      }}>
-        <a className="skip-link" href="#main-content" tabIndex={0}>Skip to page content</a>
-        <GuestNavigation
-          route={route}
-          openCount={activeReport ? findingsViewModel(activeReport).openCount : 0}
-          hasReport={route.view !== "entry" && Boolean(activeReport)}
-          onNavigate={navigate}
-          onNewAudit={openGuestHome}
-          onOperator={openOperatorEntry}
-        >{view}</GuestNavigation>
-        <footer className="guest-footer">
-          <span>Guest reports stay in this tab until reload.</span>
-          <span>Audits inspect the HTML returned by the server.</span>
-        </footer>
-      </div>
-    );
-  }
-
   return (
     <>
       <a className="skip-link" href="#main-content" tabIndex={0}>Skip to review</a>
@@ -710,7 +557,7 @@ export function App() {
         {view}
       </main>
       <footer className="site-footer">
-        <span>Evidence first. Interpretation labelled.</span>
+        <a href="/">Crawl a whole site</a>
         <span>{isDemoRoute ? "This local example makes no website or AI request." : "Live reports are in-memory only; deterministic analysis does not use AI."}</span>
       </footer>
     </>

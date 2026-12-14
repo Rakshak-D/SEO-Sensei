@@ -13,7 +13,6 @@ type Props = {
 export function PageEntry({ value, setValue, error, isAnalyzing, onSubmit, onOpenDemo }: Props) {
   return (
     <section className="entry-shell" aria-labelledby="entry-title">
-      <p className="eyebrow">One page · deterministic analysis</p>
       <h1 id="entry-title" tabIndex={-1}>Inspect what a page returns.</h1>
       <p className="entry-intro">
         SEO Sensei fetches one page through its protected analysis service, then presents the returned observations and rule results. Reports are held in this browser session and are not saved.

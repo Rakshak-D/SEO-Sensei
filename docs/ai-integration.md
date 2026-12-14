@@ -10,6 +10,8 @@ when Gemini is not configured or fails.
 
 - Grounded SEO recommendations generated from compact deterministic findings.
 - Plain-text article generation from a bounded topic, keyword list, and approved tone.
+- Replacement titles or descriptions for up to 8 crawled pages at a time, each with a supporting quote.
+- An answer about a crawled site, made of claims that each carry a page and a quote.
 - A meta-description boost generated from a server-fetched, deterministic analysis.
 
 All calls flow through `backend.app.ai.gemini.GeminiService`, which owns one
@@ -52,8 +54,7 @@ time, including queueing and retries. An exhausted budget skips or cancels
 Gemini and returns the completed checks with a `timed_out` recommendation
 state. The header leaves the fetcher's own timeout in control of
 deterministic analysis. Clients that omit the header use the configured
-provider timeouts. The Chrome extension requests 9 seconds within its
-10-second transport deadline. Streamlit requests 90% of its read timeout.
+provider timeouts. Streamlit requests 90% of its read timeout.
 This API capability requires an updated server. [Python task timeouts](https://docs.python.org/3.11/library/asyncio-task.html#asyncio.timeout_at)
 
 ## Configuration

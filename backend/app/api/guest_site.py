@@ -391,7 +391,7 @@ def _context(pages: list[PageEvidence], budget: int) -> list[dict[str, Any]]:
     return [
         {
             "index": index,
-            "path": re.sub(r"^https?://[^/]+", "", page.url)[:200] or "/",
+            "path": re.sub(r"^https?://[^/]+", "", page.url.split("?")[0])[:200] or "/",
             "title": page.title,
             "description": page.description,
             "h1": page.h1,
@@ -443,14 +443,19 @@ async def draft_copy(request: Request) -> DraftResponse:
 
     payload, service, lease = await _admit_ai(request, DraftRequest)
     try:
+        return await run_draft_copy(request, payload, service)
+    finally:
+        lease.release()
+
+
+async def run_draft_copy(request: Request, payload: DraftRequest, service: GeminiService) -> DraftResponse:
+    try:
         budget = request.app.state.settings.max_ai_input_size - 4_000
         result = await service.draft_copy(
             payload.field, _context(payload.pages, budget), request_id=getattr(request.state, "request_id", None)
         )
     except AIServiceError:
         raise _unavailable() from None
-    finally:
-        lease.release()
     drafts: dict[int, Draft] = {}
     for item in result.drafts:
         if item.page >= len(payload.pages) or item.page in drafts:
@@ -476,6 +481,13 @@ async def ask_site(request: Request) -> AskResponse:
 
     payload, service, lease = await _admit_ai(request, AskRequest)
     try:
+        return await run_ask_site(request, payload, service)
+    finally:
+        lease.release()
+
+
+async def run_ask_site(request: Request, payload: AskRequest, service: GeminiService) -> AskResponse:
+    try:
         budget = request.app.state.settings.max_ai_input_size - 6_000
         result = await service.answer_about_site(
             payload.question,
@@ -485,8 +497,6 @@ async def ask_site(request: Request) -> AskResponse:
         )
     except AIServiceError:
         raise _unavailable() from None
-    finally:
-        lease.release()
     claims = [
         Claim(statement=claim.statement, url=payload.pages[claim.page].url, quote=claim.source_quote)
         for claim in result.claims
@@ -501,13 +511,18 @@ async def advise_on_issue(request: Request) -> AdviceResponse:
 
     payload, service, lease = await _admit_ai(request, AdviceRequest)
     try:
+        return await run_advise_on_issue(request, payload, service)
+    finally:
+        lease.release()
+
+
+async def run_advise_on_issue(request: Request, payload: AdviceRequest, service: GeminiService) -> AdviceResponse:
+    try:
         result = await service.advise_on_issue(
             payload.issue.model_dump(), payload.platform, request_id=getattr(request.state, "request_id", None)
         )
     except AIServiceError:
         raise _unavailable() from None
-    finally:
-        lease.release()
     # An address the visitor did not supply cannot be checked here, so it is never shown.
     known = _normalize(json.dumps(payload.issue.model_dump(), ensure_ascii=False))
     if _unknown_address(result.meaning, known):
@@ -528,14 +543,19 @@ async def plan_issues(request: Request) -> PlanAnswer:
 
     payload, service, lease = await _admit_ai(request, PlanRequest)
     try:
+        return await run_plan_issues(request, payload, service)
+    finally:
+        lease.release()
+
+
+async def run_plan_issues(request: Request, payload: PlanRequest, service: GeminiService) -> PlanAnswer:
+    try:
         result = await service.plan_issues(
             [{"index": index, **issue.model_dump()} for index, issue in enumerate(payload.issues)],
             request_id=getattr(request.state, "request_id", None),
         )
     except AIServiceError:
         raise _unavailable() from None
-    finally:
-        lease.release()
     chosen: dict[int, str] = {}
     for step in result.plan:
         if step.issue < len(payload.issues):

@@ -630,3 +630,47 @@ def test_login_uses_no_outbound_fetch_or_ai_request(
     assert _login(browser_client).status_code == 200
     assert called is False
     assert browser_client.app.state.gemini_service is None
+
+
+def test_operator_workspace_enforces_session_scope_evidence_and_ai_budget(browser_client, monkeypatch):
+    from backend.app.api import operator_site
+    from backend.app.security.browser_analysis_limits import BrowserAnalysisLimits
+    from tests.test_guest_site import FakeGemini
+    from tests.test_site_crawl import Site, document
+
+    client = browser_client
+    client.app.include_router(operator_site.router)
+    monkeypatch.setattr(operator_site, "_ai", BrowserAnalysisLimits(user_per_minute=2))
+    url = "https://site.example/"
+    fetcher = Site({"/": document("Private fixture only", head='<meta name="robots" content="noindex">')})
+    monkeypatch.setattr(client.app.state.safe_fetcher, "fetch_url", fetcher.fetch_url)
+    prefix = "/api/browser/v1/site"
+    client.headers.update({"origin": ORIGIN})
+    for path in ("ask", "drafts", "advise", "plan", "crawl", "recheck"):
+        assert client.post(prefix + "/" + path, json={}).status_code == 401
+    assert _login(client).status_code == 200
+    session = client.get(prefix + "/session").json()
+    assert not session["ai_available"]
+    assert client.post(prefix + "/ask", json={}).status_code == 403
+    client.headers.update({"x-csrf-token": session["csrf_token"]})
+    assert client.post(prefix + "/crawl", json={"scope": "site", "url": url}).status_code == 422
+    assert client.post(prefix + "/recheck", json={"urls": [url, url]}).status_code == 422
+    assert client.post(prefix + "/ask", json={}).status_code == 503
+    model = FakeGemini()
+    monkeypatch.setattr(client.app.state, "gemini_service", model)
+    ask = {"url": url, "question": "What does this page say?"}
+    assert client.post(prefix + "/ask", json=ask).status_code == 409
+    result = client.post(prefix + "/crawl", json={"url": url, "scope": "page"})
+    assert result.status_code == 200
+    report = json.loads(result.text.splitlines()[-1])
+    assert report["total"] == 1
+    assert client.post(prefix + "/ask", json={**ask, "findings": ["invented"]}).status_code == 422
+    assert client.post(prefix + "/ask", json={**ask, "url": url + "different"}).status_code == 409
+    model.fail = True
+    assert client.post(prefix + "/ask", json=ask).status_code == 503
+    model.fail = False
+    assert client.post(prefix + "/ask", json=ask).status_code == 422
+    assert client.post(prefix + "/ask", json=ask).status_code == 429
+    assert client.post(prefix + "/recheck", json={"urls": [url]}).status_code == 200
+    assert client.post(LOGOUT_URL).status_code == 200
+    assert client.post(prefix + "/ask", json=ask).status_code == 401

@@ -367,6 +367,11 @@ class RequestContextMiddleware:
 
 path_body_limits = {"/api/browser/v1/analyse-url": MAX_ANALYSIS_BODY_BYTES}
 path_receive_timeouts: dict[str, float] = {}
+if settings.browser_auth_enabled:
+    for action in ("crawl", "recheck", "ask", "drafts", "advise", "plan"):
+        path = "/api/browser/v1/site/" + action
+        path_body_limits[path] = 4096
+        path_receive_timeouts[path] = 5.0
 if settings.guest_audits_enabled:
     path_body_limits["/api/guest/v1/session"] = 0
     path_receive_timeouts["/api/guest/v1/session"] = settings.guest_request_body_timeout_seconds

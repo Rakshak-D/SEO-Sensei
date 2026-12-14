@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Service } from "./AddressForm";
-import { ApiError, getSession, normalizeAddress } from "./api";
+import { ApiError, getSession, hosted, normalizeAddress } from "./api";
 import { loadExample, type ExampleRecording } from "./example";
+import { EXAMPLE_ID } from "./example";
 import { Landing } from "./Landing";
 import { LiveView } from "./LiveView";
 import { HOME, readRequest, readRoute, writeRoute, type SiteRoute } from "./route";
@@ -16,6 +17,8 @@ const OFFLINE = "We can’t reach the server right now, so live checks are unava
 export function SiteApp() {
   const [route, setRoute] = useState<SiteRoute>(() => readRoute(window.location.search));
   const [requested, setRequested] = useState(() => {
+    const extension = hosted && new URLSearchParams(window.location.hash.slice(1)).get("page");
+    if (extension && normalizeAddress(extension)) return { url: extension, scope: "page" as const };
     const request = readRequest(window.location.search);
     const url = request && normalizeAddress(request.url);
     return request && url ? { url, scope: request.scope } : null;
@@ -50,6 +53,8 @@ export function SiteApp() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const expire = () => setService({ state: "off", session: null, message: "Sign in to run a live page check." });
+    window.addEventListener("operator-expired", expire);
     getSession().then(
       (session) => !controller.signal.aborted && setService(session.crawl_max_pages
         ? { state: "ready", session, message: "" }
@@ -64,13 +69,13 @@ export function SiteApp() {
     listCrawls().then(setHistory, () => undefined);
     const back = () => setRoute(readRoute(window.location.search));
     window.addEventListener("popstate", back);
-    return () => { controller.abort(); window.removeEventListener("popstate", back); };
+    return () => { window.removeEventListener("operator-expired", expire); controller.abort(); window.removeEventListener("popstate", back); };
   }, []);
 
   // A page sent by the extension may already have a report here. Show that before offering a new check.
   const looked = useRef(false);
   useEffect(() => {
-    if (looked.current || requested?.scope !== "page") return;
+    if (hosted || looked.current || requested?.scope !== "page") return;
     looked.current = true;
     findPageReport(requested.url).then((found) => {
       if (found) go({ ...HOME, crawl: found, tab: "pages", page: requested.url }, true);
@@ -93,11 +98,11 @@ export function SiteApp() {
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
-      {route.crawl ? (
+      {route.crawl && (!hosted || service.state === "ready" || route.crawl === EXAMPLE_ID) ? (
         <Workspace key={route.crawl} route={route} fresh={fresh?.id === route.crawl ? fresh : null} example={example} exampleError={exampleError}
-          history={history} service={service} notice={notice} error={failed?.error ?? null} onRoute={go} onStart={start} onHistory={refreshHistory} />
+          history={hosted && service.state !== "ready" ? [] : history} service={service} notice={notice} error={failed?.error ?? null} onRoute={go} onStart={start} onHistory={refreshHistory} />
       ) : (
-        <Landing service={service} example={example} exampleError={exampleError} history={history} error={failed?.error ?? null}
+        <Landing service={service} example={example} exampleError={exampleError} history={hosted && service.state !== "ready" ? [] : history} error={failed?.error ?? null}
           asked={failed ? { url: failed.url, scope: failed.scope, ready: false } : requested && { ...requested, ready: true }} onStart={start} onOpen={open} />
       )}
     </>

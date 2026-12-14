@@ -145,6 +145,7 @@ export function useRecheck(desk: Desk) {
 export function CheckWholeSite({ desk, solid = false, children }: { desk: Desk; solid?: boolean; children: string }) {
   const gate = useGate(desk.service.session);
   const { start_url: url } = desk.crawl.start;
+  if (import.meta.env.VITE_OPERATOR_ONLY === "true") return null;
   return (
     <>
       <button type="button" className={solid ? "button button-solid" : "button"} disabled={gate.waiting || desk.service.state === "off" || desk.crawl.example}

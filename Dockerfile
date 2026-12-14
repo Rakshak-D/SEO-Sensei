@@ -5,7 +5,7 @@ RUN npm ci
 COPY web/index.html web/vite.config.ts web/tsconfig.json ./
 COPY web/src src
 COPY web/public public
-RUN npm run build
+RUN VITE_OPERATOR_ONLY=true npm run build
 
 FROM python:3.12-slim
 WORKDIR /app

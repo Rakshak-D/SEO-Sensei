@@ -106,3 +106,17 @@
   .proof .ledger thead th { white-space: normal; vertical-align: bottom; }
   .proof .ledger :is(th, td) { padding-right: 10px; }
 }
+.operator-dialog { margin: auto; width: min(25rem, 92vw); border: 2px solid var(--ink); border-radius: 4px; padding: 24px; background: var(--paper); color: var(--ink); font: 1.125rem var(--sans); text-align: left; }
+.operator-dialog::backdrop { background: color-mix(in srgb, var(--ink) 55%, transparent); }
+.operator-dialog form, .operator-dialog label, .operator-prompt { display: grid; gap: 16px; }
+.operator-dialog label { gap: 4px; font-weight: 700; }
+.operator-dialog input { padding: 12px; border: 1px solid var(--ink); border-radius: 4px; width: 100%; min-width: 0; }
+.operator-dialog [role=alert] { color: var(--red); }
+.operator-prompt { justify-items: start; }
+.top nav, .desk-bar .row { flex-wrap: wrap; align-items: center; }
+.top nav { justify-content: end; }
+@media (max-width: 600px) {
+  .top, .desk-bar { flex-wrap: wrap; gap: 4px 12px; padding-block: 8px; }
+  .top nav { gap: 4px 12px; }
+  .top .logo { height: 28px; }
+}

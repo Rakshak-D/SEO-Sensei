@@ -1,3 +1,5 @@
+import { hosted } from "./api";
+import { Access } from "./Access";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CheckError, Service, StartCheck } from "./AddressForm";
 import { EXAMPLE_ID, type ExampleRecording } from "./example";
@@ -114,7 +116,7 @@ function Loaded({ crawl, route, example, history, service, notice, error, onRout
     work,
     route,
     service,
-    aiReady: Boolean(service.session?.ai_available),
+    aiReady: Boolean(service.session?.ai_available) && (!hosted || (!crawl.example && single)),
     fresh: reread,
     startCheck: onStart,
     statusOf,
@@ -159,6 +161,7 @@ function Loaded({ crawl, route, example, history, service, notice, error, onRout
         <div className="desk-bar">
           <a className="wordmark" href="/" onClick={(event) => { event.preventDefault(); onRoute(HOME); }}><Wordmark /></a>
           <div className="row">
+            {hosted && service.state === "ready" && <Access service={service} />}
             {single && (
               <button type="button" className="text-button" onClick={() => go({ tab: route.tab === "history" ? "overview" : "history" })}>
                 {route.tab === "history" ? "Back to the report" : "History"}

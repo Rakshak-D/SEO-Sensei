@@ -320,3 +320,8 @@
   .checks a > :last-child { display: none; }
   .filters p { margin-left: 0; }
 }
+
+.page-assistance > button { justify-self: start; }
+.page-assistance ol { padding-inline-start: 24px; margin-block: 8px; }
+.page-assistance li { margin-block: 8px; overflow-wrap: anywhere; }
+.page-assistance a { font-weight: 700; text-decoration: underline; }

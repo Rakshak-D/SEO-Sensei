@@ -1,3 +1,5 @@
+import { hosted } from "./api";
+import { Access } from "./Access";
 import { useMemo } from "react";
 import { AddressForm, type CheckError, type Service, type StartCheck } from "./AddressForm";
 import { compareCrawls } from "./compare";
@@ -33,12 +35,13 @@ export function Landing({ service, example, exampleError, history, error, asked,
           <nav aria-label="Main">
             {history.length > 0 && <a href="#your-checks">Your reports</a>}
             <a href={writeRoute({ ...HOME, crawl: EXAMPLE_ID })} onClick={(event) => { event.preventDefault(); openExample(); }}>See an example</a>
+            {hosted && <Access service={service} />}
           </nav>
         </header>
         <section className="hero-body" aria-labelledby="hero-title">
           <div className="hero-ask">
             <h1 id="hero-title" tabIndex={-1}>Find what’s wrong with your website, and how to fix it</h1>
-            <p>SEO Sensei reads your pages the way a search engine does, then gives you a short list of fixes in plain language.</p>
+            <p>{hosted ? "Check the HTML of one public page. See what needs fixing, why it matters and how to fix it." : "SEO Sensei reads your pages the way a search engine does, then gives you a short list of fixes in plain language."}</p>
             <AddressForm key={asked?.url ?? ""} service={service} initial={asked?.url} initialScope={asked?.scope} ready={asked?.ready ?? false} error={error} onStart={onStart} />
           </div>
           {example ? <Sheet example={example} onOpen={openExample} /> : <p className="sheet sheet-empty" role="status">{exampleError || "Loading the example"}</p>}
@@ -48,9 +51,9 @@ export function Landing({ service, example, exampleError, history, error, asked,
       <main id="main">
         <section className="belt" aria-label="How it works">
           <ol>
-            <li><b>Check</b><span>Enter your address. A typical website takes under a minute.</span></li>
+            <li><b>Check</b><span>{hosted ? "Sign in and enter a public page address." : "Enter your address. A typical website takes under a minute."}</span></li>
             <li><b>Fix</b><span>Open the top issue. It says what to change, where, and why it matters.</span></li>
-            <li><b>Check again</b><span>We reopen the pages and tell you whether the fix worked.</span></li>
+            <li><b>Check again</b><span>Check the page again to see whether the fix worked.</span></li>
           </ol>
           <Knot />
         </section>
@@ -60,7 +63,7 @@ export function Landing({ service, example, exampleError, history, error, asked,
         {example && <Anatomy example={example} onOpen={openExample} />}
 
         <section className="block looks-for" aria-labelledby="looks-title">
-          <h2 id="looks-title">What it looks for</h2>
+          <h2 id="looks-title">{hosted ? "What the example covers" : "What it looks for"}</h2>
           <ul>
             <li><b>Pages hidden from search</b><span>Pages that tell Google to stay away, often left over from building the site.</span></li>
             <li><b>Broken links</b><span>Each one with the page it’s on and the words to look for.</span></li>
@@ -81,8 +84,8 @@ export function Landing({ service, example, exampleError, history, error, asked,
         </section>
       </main>
       <footer className="foot">
-        <span>Your reports are kept in this browser. The server doesn’t store them.</span>
-        <a href="/?access=operator">Operator sign-in</a>
+        <span>{hosted ? "Reports stay in this browser. Temporary evidence is used for optional AI assistance." : "Your reports are kept in this browser. The server doesn’t store them."}</span>
+        {!hosted && <a href="/?access=operator">Operator sign-in</a>}
       </footer>
     </div>
   );
@@ -136,7 +139,7 @@ function Proof({ example, onOpen }: { example: ExampleRecording; onOpen: (route:
     <section className="block proof" aria-labelledby="proof-title">
       <div>
         <h2 id="proof-title">See what improved, and what slipped</h2>
-        <p>Check the whole website again whenever you like. Each report is compared with the last one, so a fix that didn’t take, or a new problem, can’t hide.</p>
+        <p>{hosted ? "The example compares two recorded checks." : "Check the whole website again whenever you like."} Each report is compared with the last one, so a fix that didn’t take, or a new problem, can’t hide.</p>
         <button type="button" className="text-button" onClick={() => onOpen({ tab: "history" })}>See the example history</button>
       </div>
       <table className="ledger">

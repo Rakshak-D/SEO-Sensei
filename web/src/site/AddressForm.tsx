@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
-import { normalizeAddress, type Session } from "./api";
+import { Access } from "./Access";
+import { hosted, normalizeAddress, type Session } from "./api";
 import type { Scope } from "./types";
 import { GATE_FAILED, useGate } from "./useGate";
 
@@ -20,7 +21,7 @@ type Props = {
 export function AddressForm({ service, initial = "", initialScope = "site", ready = false, error = null, onStart }: Props) {
   const id = useId();
   const [value, setValue] = useState(initial);
-  const [scope, setScope] = useState<Scope>(initialScope);
+  const [scope, setScope] = useState<Scope>(hosted ? "page" : initialScope);
   const [problem, setProblem] = useState("");
   const gate = useGate(service.session);
 
@@ -37,6 +38,10 @@ export function AddressForm({ service, initial = "", initialScope = "site", read
   }
 
   const message = problem || (gate.failed ? GATE_FAILED : "") || error?.message || (service.state === "off" ? service.message : "");
+  if (hosted && service.state !== "ready") return <div className="operator-prompt">
+    <p role="status">{service.state === "checking" ? "Checking your session…" : service.message.includes("reach") ? service.message : "Live page checks require operator access. Anyone can explore the example."}</p>
+    {service.state !== "checking" && <Access primary service={service} />}
+  </div>;
   const limit = service.session?.crawl_max_pages ?? 40;
   return (
     <form className="address" onSubmit={submit} noValidate>
@@ -49,13 +54,13 @@ export function AddressForm({ service, initial = "", initialScope = "site", read
           {scope === "site" ? "Check my website" : "Check this page"}
         </button>
       </div>
-      <fieldset className="scope-choice">
+      {!hosted && <fieldset className="scope-choice">
         <legend className="visually-hidden">What to check</legend>
         <label><input type="radio" name={`${id}-scope`} checked={scope === "site"} onChange={() => setScope("site")} /><span>Whole website <small>up to {limit} pages</small></span></label>
         <label><input type="radio" name={`${id}-scope`} checked={scope === "page"} onChange={() => setScope("page")} /><span>Just one page</span></label>
-      </fieldset>
+      </fieldset>}
       <p id={`${id}-note`} className={message ? "address-note is-problem" : "address-note"} role={message ? "alert" : undefined}>
-        {message || (ready ? "Filled in by the extension. Press the button to start." : "Free, with no account. Your results stay in this browser.")}
+        {message || (ready ? "Filled in by the extension. Press the button to start." : hosted ? "One public page at a time. Reports stay in this browser." : "Free, with no account. Your results stay in this browser.")}
         {!problem && error?.suggestedUrl && (
           <> <button type="button" className="text-button" onClick={() => { setValue(error.suggestedUrl!); start(error.suggestedUrl!); }}>
             Check {new URL(error.suggestedUrl).hostname} instead

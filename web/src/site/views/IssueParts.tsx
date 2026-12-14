@@ -49,7 +49,7 @@ export function FixHelp({ desk, job }: { desk: Desk; job: Job }) {
           <option value="">I’m not sure</option>
           {PLATFORMS.map(([id, label]) => <option key={id} value={id}>{label}{id === found ? " (detected)" : ""}</option>)}
         </select>
-        {!shown && <button type="button" className="button button-small" disabled={busy} onClick={() => void ask()}>{busy ? "Writing the steps" : "Show me the steps"}</button>}
+        {!shown && <button type="button" className="button button-small" disabled={busy} onClick={() => void ask()}>{busy ? "Writing the steps" : import.meta.env.VITE_OPERATOR_ONLY === "true" ? "Ask Gemini for steps" : "Show me the steps"}</button>}
       </div>
       {problem && <p className="problem" role="alert">{problem}</p>}
       {shown && (

@@ -4,7 +4,7 @@ import { routeFromSearch } from "./app/route";
 
 /** The invited-operator review is a separate app and loads its own styles. */
 async function choose(): Promise<ReactNode> {
-  if (routeFromSearch(window.location.search).operator) {
+  if (import.meta.env.VITE_OPERATOR_ONLY !== "true" && routeFromSearch(window.location.search).operator) {
     const { OperatorApp } = await import("./app/OperatorApp");
     return <OperatorApp />;
   }

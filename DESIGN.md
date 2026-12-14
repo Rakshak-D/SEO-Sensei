@@ -60,3 +60,13 @@ Short state changes only, plus pages appearing as they are read. With reduced mo
 | Urgent, Important, Worth fixing, Minor | Blocking, high, medium, low |
 
 Give the technical name once, where the reader may need to search for it. Name the page, the number and the fix. Label the example as fictional and AI text as a draft wherever they appear.
+
+## Hosted operator access
+
+Keep the yellow inspection desk for the operator who needs to check one public page.
+Use the existing ink (#16150f), muted ink (#66634f), yellow (#ffc91f) and white
+paper tokens. Keep Sofia Sans and Sofia Sans Semi Condensed, the existing
+1.25 scale, 4px spacing rhythm, thin rules and 4px corners. Preserve the
+asymmetric example sheet beside the headline. Use an inline session action
+in the header and a native sign-in dialog. No extra dashboard, gradient,
+decorative cards or new type system. Show Gemini consent beside the report.

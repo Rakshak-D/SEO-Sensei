@@ -8,6 +8,49 @@ import type { Job, PageCheck, SitePage } from "../types";
 import { CheckWholeSite, DraftBox, draftKey, PageLink, useDrafting, useRecheck, type Desk, type DraftField } from "./desk";
 import { FixHelp, ItemFacts, Severity, Snippet } from "./IssueParts";
 
+import { adviseOnIssue, hosted, planIssues, type PlanStep } from "../api";
+import { AskBox } from "./AskBox";
+
+function PageAssistance({ desk, jobs }: { desk: Desk; jobs: Job[] }) {
+  const [instructions, setInstructions] = useState<string[]>([]);
+  const [steps, setSteps] = useState<PlanStep[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  async function prioritize() {
+    setBusy(true);
+    setProblem("");
+    try {
+      if (jobs.length === 1) {
+        const job = jobs[0]!;
+        const advice = await adviseOnIssue(job, desk.work.platform ?? desk.crawl.report.platform ?? "unknown");
+        setInstructions(advice.steps);
+        setSteps([{ id: job.id, reason: job.reason }]);
+      } else setSteps(await planIssues(jobs, pathOf));
+    }
+    catch (error) { setProblem(error instanceof Error ? error.message : "Gemini is unavailable."); }
+    finally { setBusy(false); }
+  }
+  if (!desk.aiReady) return <p className="small">Gemini is unavailable. The measured checks and fixes below still work.</p>;
+  return <section className="page-assistance">
+    <h3>Optional Gemini help</h3>
+    <p className="small">Only when you ask, we send limited page text, findings or your question to Google Gemini. Avoid private data. Review suggestions before publishing.</p>
+    {jobs.length > 0 && !steps.length && <button type="button" className="button" disabled={busy} onClick={() => void prioritize()}>
+      {busy ? "Prioritizing fixes…" : "Generate AI recommendations"}
+    </button>}
+    {problem && <p role="alert">{problem}</p>}
+    {steps.length > 0 && <div aria-live="polite">
+      <h4>{instructions.length ? "Gemini’s suggested steps" : "Gemini’s suggested order"}</h4>
+      <ol>{steps.map(step => <li key={step.id}>
+        <a href={`#finding-${step.id}`} onClick={() => { document.getElementById("finding-" + step.id)?.setAttribute("open", ""); }}>
+          {jobs.find(job => job.id === step.id)?.title}
+        </a> — {step.reason}
+      </li>)}</ol>
+      {instructions.length > 0 && <ol>{instructions.map(step => <li key={step}>{step}</li>)}</ol>}
+    </div>}
+    <AskBox desk={desk} />
+  </section>;
+}
+
 const cutAt = (value: string | null | undefined, limit: number) => {
   const text = (value ?? "").trim();
   return Array.from(text).length > limit ? `${Array.from(text).slice(0, limit).join("").replace(/\s+\S*$/, "")} …` : text;
@@ -58,6 +101,7 @@ export function PageReport({ desk, page: recorded }: { desk: Desk; page: SitePag
       </div>
       {page.needs_javascript && <p className="tip">This page is nearly empty until scripts run, so some findings below may be wrong.</p>}
 
+      {hosted && single && isPage && <PageAssistance desk={desk} jobs={jobs} />}
       <section>
         <h3>{left ? `${plural(left, "thing")} to fix on this page` : isPage ? "Nothing to fix on this page" : "No other issues listed"}</h3>
         {isPage && page.checks_passed > 0 && <p className="small">{plural(page.checks_passed, "check")} passed.</p>}
@@ -70,7 +114,7 @@ export function PageReport({ desk, page: recorded }: { desk: Desk; page: SitePag
       {isPage && <Previews desk={desk} page={page} />}
       {isPage && <WhatItSays page={page} />}
       {!single && <HowPeopleArrive desk={desk} page={page} />}
-      {single && (
+      {single && !hosted && (
         <section className="next-step">
           <h3>Check the rest of the website</h3>
           <p>One page can’t show broken links, repeated titles or pages nothing links to. A whole-website check can.</p>
@@ -85,7 +129,7 @@ function Problem({ desk, job, url, state, single }: { desk: Desk; job: Job; url:
   const item = job.items.find((entry) => entry.url === url)!;
   const others = job.affected - 1;
   return (
-    <details className={`problem-row is-${state}`}>
+    <details id={`finding-${job.id}`} className={`problem-row is-${state}`}>
       <summary><Severity impact={job.impact} /><b>{titleOnPage(job)}</b>{state !== "unknown" ? <span className={`outcome is-${state}`}>{OUTCOME_LABEL[state]}</span> : <small>{EFFORT[job.effort]}</small>}</summary>
       <div>
         <ItemFacts desk={desk} job={job} item={item} />

@@ -3,8 +3,9 @@
 [Explore the hosted report](https://seo-sensei-rd.onrender.com/) · [Operator sign-in](https://seo-sensei-rd.onrender.com/?access=operator) · [Chrome extension](https://github.com/Rakshak-D/SEO-Sensei/releases/tag/v2.0.1)
 
 The public portfolio opens a recorded 53-page example. It works without a key.
-Signed-in operators can inspect one public HTML page at a time. Run the local
-studio for whole-site crawling, rechecks and optional Gemini assistance.
+Choose **Sign in** in the yellow workspace to inspect one public HTML page,
+review the measured evidence, preview search and social snippets and recheck
+fixes. Whole-site crawling requires the local studio.
 The server does not execute page JavaScript or measure rankings, backlinks
 or indexing. Previews are estimates.
 
@@ -22,7 +23,31 @@ or indexing. Previews are estimates.
 - **AI help where it fits** (optional, Gemini): steps for your platform, draft titles and descriptions, a suggested order, and answers about your site. Quotes are checked against the page. Everything else works without it.
 - **A [Chrome extension](docs/extension.md)** that checks the page you have open.
 
-Reports are kept in the visitor's browser, not on the server. The dashboard and the signed-in page review (`/?access=operator`) use the older single-page API.
+Reports and saved drafts stay in this browser. Signing out does not erase local
+history. Use Delete this report on shared devices. The hosted operator API keeps
+the most recent report for each of at most four sessions in process memory.
+Only the last 20 minutes of measured evidence can be used for AI help.
+
+## Optional hosted Gemini assistance
+
+Set GEMINI_API_KEY only in Render environment settings using a verified free-tier
+project without billing. Omit it to run deterministic checks alone. The hosted
+model is gemini-3.1-flash-lite. There is no automatic inference. Generate AI
+recommendations for measured issues, request platform-specific steps, edit
+a title or description, or ask about quoted content. These actions transmit
+bounded page evidence or your question to Google. Free-tier content may be
+used for product improvement. Do not submit confidential information.
+
+The server chooses evidence from the authenticated report and validates
+structured responses. Priorities refer to measured findings, draft quotes
+are checked against page text and Q&A requires matching source quotations.
+Review generated advice before publishing. A matching quote cannot guarantee
+every inference is correct. AI errors leave the measured checks intact.
+
+The single worker admits one operation at a time. AI allows three attempts
+per minute and ten per hour with a 20-second timeout and no retries.
+Google may apply tighter limits. Sessions and counters are process-local.
+The extension uses the same hosted page and holds no credentials.
 
 ## Repository layout
 
@@ -63,7 +88,7 @@ npm ci
 npm run studio
 ```
 
-Open http://localhost:5173. `npm run studio` starts its own API on port 8000 with live crawling on, so stop any other API on that port first. AI drafting works if `.env` has a `GEMINI_API_KEY`. `npm run dev` starts the web app alone, with the fictional Saltmarsh Ferries example. To add the Chrome extension, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select `frontend/`. It needs no setup for local use.
+Open http://localhost:5173. `npm run studio` starts its own API on port 8000 with live crawling on, so stop any other API on that port first. AI drafting works if `.env` has a `GEMINI_API_KEY`. `npm run dev` starts the web app alone, with the fictional Saltmarsh Ferries example. To add the Chrome extension, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select `frontend/`. For local use, set its server address to http://localhost:5173 in Settings.
 
 For local containers, after setting `.env`, run `docker compose -f compose.yaml -f compose.dev.yaml up -d --build`. The development overlay binds the API and dashboard to loopback. See the [deployment guide](docs/deployment.md) for the production topology and health checks.
 
@@ -80,12 +105,12 @@ For local containers, after setting `.env`, run `docker compose -f compose.yaml 
 
 One Render Free Docker web service in Singapore builds React with Node 24,
 then runs FastAPI with one Python worker. No external database, paid services,
-Streamlit, public crawling or hosted AI. The service sleeps when idle.
+Streamlit or public crawling. The service sleeps when idle.
 Wait for startup if the first load takes a minute. All requests share one
 operator budget. Sessions and counters reset on restart. Only inspect pages
 you have permission to fetch.
 
-To recover, clone this repository at v2.0.1 and follow Local startup.
+To recover, clone this repository at v2.0.2 and follow Local startup.
 For hosting, use the root Dockerfile on Render Free with automatic deploys
 from product/site-workspace. Set OPERATOR_VERIFIER privately to an Argon2id
 verifier for a random password using the parameters in tools/provision_browser_user.py.

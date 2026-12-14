@@ -31,7 +31,13 @@ def build():
         TRUSTED_PROXY_NETWORKS="",
         API_ACCESS_TOKEN=secrets.token_urlsafe(48),
         GUEST_AUDITS_ENABLED="false",
-        GEMINI_API_KEY="",
+        GEMINI_MODEL="gemini-3.1-flash-lite",
+        GUEST_AI_ENABLED="false",
+        AI_RETRY_COUNT="0",
+        AI_MAX_CONCURRENCY="1",
+        AI_REQUEST_TIMEOUT_SECONDS="20",
+        MAX_AI_INPUT_SIZE="16000",
+        MAX_AI_OUTPUT_SIZE="12000",
         MAX_REQUEST_BODY_SIZE_BYTES="16384",
         MAX_FETCH_CONNECTIONS="3",
         MAX_FETCH_KEEPALIVE_CONNECTIONS="2",
@@ -39,6 +45,10 @@ def build():
         MAX_REDIRECTS="3",
     )
     from backend.app.main import app
+
+    from backend.app.api.operator_site import router
+
+    app.include_router(router)
 
     static = StaticFiles(directory="web/dist", html=True)
     busy = asyncio.Lock()

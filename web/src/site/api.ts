@@ -4,7 +4,8 @@ import {
   type Advice, type Answer, type CrawlEvent, type Draft, type Job, type Scope, type SitePage,
 } from "./types";
 
-const API = "/api/guest/v1";
+export const hosted = import.meta.env.VITE_OPERATOR_ONLY === "true";
+const API = hosted ? "/api/browser/v1/site" : "/api/guest/v1";
 
 const sessionSchema = z.object({
   csrf_token: z.string().min(32).max(128),
@@ -31,7 +32,7 @@ const MESSAGES: Record<string, string> = {
   origin_rejected: "This page's address isn't the one the server expects. Reload and try again.",
   guest_capacity_unavailable: "A lot of websites are being checked right now. Try again in a minute.",
   crawl_required: "Check a website first. That unlocks the AI help for this visit.",
-  upstream_ai_unavailable: "The AI service didn't return a usable answer. Try again.",
+  upstream_ai_unavailable: "Gemini couldn’t verify a response or is unavailable. Your page checks are unchanged. Try again later.",
   request_too_large: "That's more text than one request can carry.",
 };
 
@@ -75,6 +76,11 @@ async function request(path: string, init: RequestInit): Promise<Response> {
   } catch {
     if (init.signal?.aborted) throw new ApiError("cancelled", "Stopped.");
     throw new ApiError("offline", "Couldn't reach the server. Check your connection and try again.", null);
+  }
+  if (hosted && (response.status === 401 || response.status === 403)) {
+    forgetSession();
+    window.dispatchEvent(new Event("operator-expired"));
+    throw new ApiError("auth_required", "Sign in to run a live page check.");
   }
   if (!response.ok) throw await toError(response);
   return response;
@@ -201,7 +207,7 @@ export async function draftCopy(field: "title" | "description", pages: SitePage[
   const drafts: Draft[] = [];
   for (let index = 0; index < pages.length; index += DRAFT_BATCH) {
     const batch = pages.slice(index, index + DRAFT_BATCH).map((page) => evidence(page, 1_600));
-    const response = await post("/drafts", { field, pages: batch }, signal);
+    const response = await post("/drafts", hosted ? { field, url: batch[0]!.url } : { field, pages: batch }, signal);
     drafts.push(...z.object({ drafts: z.array(draftSchema) }).parse(await response.json()).drafts);
   }
   return drafts;
@@ -211,7 +217,7 @@ export async function askSite(question: string, pages: SitePage[], jobs: Job[], 
   const readable = pages.filter((page) => page.state === "ok").slice(0, 60);
   const response = await post(
     "/ask",
-    {
+    hosted ? { question, url: readable[0]?.url } : {
       question,
       pages: readable.map((page) => evidence(page, 900)),
       findings: jobs.slice(0, 30).map((job) => ({ title: cut(job.title, 600), affected: job.affected })),
@@ -235,7 +241,7 @@ export async function adviseOnIssue(job: Job, platform: string): Promise<Advice>
   const examples = job.items.slice(0, 6).map((item) =>
     cut([item.url, item.detail, item.target && `Suggested: ${item.target}`, item.sources[0] && `Linked from ${item.sources[0].url}`].filter(Boolean).join(" | "), 600));
   const issue = { title: job.title, why: cut(job.reason, 2_000), fix: cut(job.fix, 2_000), affected: job.affected, examples };
-  return adviceSchema.parse(await (await post("/advise", { issue, platform })).json());
+  return adviceSchema.parse(await (await post("/advise", hosted ? { url: job.items[0]?.url, ids: [job.id], platform } : { issue, platform })).json());
 }
 
 export type PlanStep = { id: string; reason: string };
@@ -246,6 +252,6 @@ export async function planIssues(jobs: Job[], pathOf: (url: string) => string): 
     title: job.title, impact: job.impact, effort: job.effort, affected: job.affected,
     paths: job.items.slice(0, 5).map((item) => cut(pathOf(item.url), 600)),
   }));
-  const { steps } = planSchema.parse(await (await post("/plan", { issues })).json());
+  const { steps } = planSchema.parse(await (await post("/plan", hosted ? { url: sent[0]?.items[0]?.url, ids: sent.map(job => job.id) } : { issues })).json());
   return steps.flatMap((step) => (sent[step.issue] ? [{ id: sent[step.issue]!.id, reason: step.reason }] : []));
 }

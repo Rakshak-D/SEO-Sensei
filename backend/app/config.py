@@ -78,6 +78,17 @@ class Settings(BaseModel):
     guest_session_max_keys: int = Field(default=2_048, ge=1, le=10_000)
     guest_ip_max_keys: int = Field(default=1_024, ge=1, le=20_000)
     guest_response_size_bytes: int = Field(default=262_144, ge=1_024, le=1_000_000)
+    guest_crawl_enabled: bool = False
+    guest_crawl_max_pages: int = Field(default=40, ge=1, le=200)
+    guest_crawl_concurrency: int = Field(default=4, ge=1, le=8)
+    guest_crawl_timeout_seconds: float = Field(default=90.0, gt=0, le=300)
+    guest_crawls_per_visitor_per_hour: int = Field(default=4, ge=1, le=100)
+    guest_crawls_global_per_day: int = Field(default=100, ge=1, le=10_000)
+    guest_page_checks_per_visitor_per_hour: int = Field(default=30, ge=1, le=300)
+    guest_page_checks_global_per_day: int = Field(default=600, ge=1, le=20_000)
+    guest_ai_enabled: bool = False
+    guest_ai_per_visitor_per_hour: int = Field(default=20, ge=1, le=500)
+    guest_ai_global_per_day: int = Field(default=300, ge=1, le=50_000)
     guest_turnstile_sitekey: str | None = Field(default=None, max_length=255)
     guest_turnstile_secret_key: SecretStr | None = None
     guest_turnstile_expected_hostname: str | None = Field(default=None, max_length=253)
@@ -402,6 +413,17 @@ class Settings(BaseModel):
             "guest_session_max_keys": source.get("GUEST_SESSION_MAX_KEYS", 2_048),
             "guest_ip_max_keys": source.get("GUEST_IP_MAX_KEYS", 1_024),
             "guest_response_size_bytes": source.get("GUEST_RESPONSE_SIZE_BYTES", 262_144),
+            "guest_crawl_enabled": source.get("GUEST_CRAWL_ENABLED", "false"),
+            "guest_crawl_max_pages": source.get("GUEST_CRAWL_MAX_PAGES", 40),
+            "guest_crawl_concurrency": source.get("GUEST_CRAWL_CONCURRENCY", 4),
+            "guest_crawl_timeout_seconds": source.get("GUEST_CRAWL_TIMEOUT_SECONDS", 90.0),
+            "guest_crawls_per_visitor_per_hour": source.get("GUEST_CRAWLS_PER_VISITOR_PER_HOUR", 4),
+            "guest_crawls_global_per_day": source.get("GUEST_CRAWLS_GLOBAL_PER_DAY", 100),
+            "guest_page_checks_per_visitor_per_hour": source.get("GUEST_PAGE_CHECKS_PER_VISITOR_PER_HOUR", 30),
+            "guest_page_checks_global_per_day": source.get("GUEST_PAGE_CHECKS_GLOBAL_PER_DAY", 600),
+            "guest_ai_enabled": source.get("GUEST_AI_ENABLED", "false"),
+            "guest_ai_per_visitor_per_hour": source.get("GUEST_AI_PER_VISITOR_PER_HOUR", 20),
+            "guest_ai_global_per_day": source.get("GUEST_AI_GLOBAL_PER_DAY", 300),
             "guest_turnstile_sitekey": source.get("GUEST_TURNSTILE_SITEKEY") or None,
             "guest_turnstile_secret_key": source.get("GUEST_TURNSTILE_SECRET_KEY") or None,
             "guest_turnstile_expected_hostname": source.get("GUEST_TURNSTILE_EXPECTED_HOSTNAME") or None,

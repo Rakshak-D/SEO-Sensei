@@ -34,6 +34,36 @@
 			reverse_proxy api:8000
 		}
 
+		@guest_crawl path /api/guest/v1/crawl
+		handle @guest_crawl {
+			request_body {
+				max_size 4KB
+			}
+			header Cache-Control "no-store"
+			reverse_proxy api:8000 {
+				# Pages are shown as they are read.
+				flush_interval -1
+			}
+		}
+
+		@guest_recheck path /api/guest/v1/recheck
+		handle @guest_recheck {
+			request_body {
+				max_size 24KB
+			}
+			header Cache-Control "no-store"
+			reverse_proxy api:8000
+		}
+
+		@guest_ai path /api/guest/v1/drafts /api/guest/v1/ask /api/guest/v1/advise /api/guest/v1/plan
+		handle @guest_ai {
+			request_body {
+				max_size 128KB
+			}
+			header Cache-Control "no-store"
+			reverse_proxy api:8000
+		}
+
 		@browser_api path /api/browser/v1 /api/browser/v1/*
 		handle @browser_api {
 			request_body {

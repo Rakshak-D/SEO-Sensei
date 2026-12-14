@@ -1,44 +1,48 @@
-# Chrome Extension
+# Chrome extension
 
-SEO-Sensei's Chrome extension is a thin Manifest V3 client:
+Click the icon on any public page to see its most important SEO problems, why they matter and how to fix them. The hosted service supports signed-in single-page checks.
 
-`active tab URL → authenticated extension API client → FastAPI → SafeFetcher → deterministic analysis → optional Gemini`
+## Install
 
-The extension never fetches the active page, parses page HTML, calculates SEO scores, calls Gemini, or contains crawler logic. The API remains authoritative.
+1. Open `chrome://extensions` in Chrome, Edge or another Chromium browser, version 111 or later.
+2. Turn on **Developer mode**.
+3. Choose **Load unpacked** and select the `frontend/` folder.
+4. Pin SEO Sensei, open a page and click the icon, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>.
 
-## Configuration and authentication
+The default server is https://seo-sensei-rd.onrender.com. Full reports require operator sign-in. For whole-site checks run npm run studio and enter http://localhost:5173 in Settings.
 
-Open the extension's **API settings** page and enter:
+## What it does
 
-- `API base URL`: an HTTP or HTTPS FastAPI origin without credentials, query strings, or fragments.
-- `API access token`: the operator credential for that private/self-hosted API.
+- **Problems** lists what to fix on this page, most important first. Reload and check again after a change and it shows what was fixed.
+- **Previews** shows roughly how the page looks as a search result and when shared.
+- **Contents** lists headings, links and images, and can outline the faulty ones on the page.
+- **Open full report** prefills the hosted operator form. You decide whether to run the audit.
+- **Check whole website** requires a local studio.
 
-The values are stored in `chrome.storage.local`. The token is cleared from the settings form after saving and is never rendered into the popup, URL, DOM, logs, or source code. It is sent only in an `Authorization: Bearer` header to the configured API origin.
+It also asks the website for the same page once more without your cookies. That shows what a signed-out search engine receives, such as an error, a redirect or a page that stays empty until scripts run.
 
-This is a self-configured private-deployment model, not a multi-user identity system. Anyone who can inspect an extension profile may be able to access its local credential, so do not use one shared token for an untrusted public audience. User accounts, OAuth, and per-user credentials are intentionally deferred.
+## Privacy and permissions
 
-The extension requests optional host access only for the configured API origin. It does not request `<all_urls>`, history, cookies, scripting, or page host permissions. `activeTab` is used only to read the current tab URL after the user invokes the extension.
+| Permission | Why |
+| --- | --- |
+| `activeTab`, `scripting` | Read the open page, only after you click the icon on it |
+| `storage` | Remember the app's address, and this session's last result for each page |
 
-## Local and deployed use
+There is no host permission, background script or content script, so Chrome shows no "read your data on all websites" warning. The popup checks the hosted /release endpoint without credentials. It holds no token. Version 1 stored an API token; version 2 erases it.
 
-1. Start the FastAPI server with an explicit `API_ACCESS_TOKEN`.
-2. Load `frontend/` as an unpacked extension at `chrome://extensions`.
-3. Open the extension settings and enter the local API origin, for example `http://127.0.0.1:8000`, plus the same local token.
-4. Save the settings and approve optional access for that origin when Chrome asks.
-5. Open an HTTP(S) webpage and select **Analyze current page**.
+Nothing about a page reaches SEO Sensei until you press one of the two app buttons, and then only its address. Those buttons are unavailable for private and local addresses, because the server refuses to fetch them.
 
-For a deployed API, enter its HTTPS origin and deployment token in the options page. No production URL or token is bundled in the extension.
+## Limits
 
-## Response and failure handling
+- Chrome does not let extensions read its own pages, the Chrome Web Store or some PDF viewers. The popup says so.
+- The popup checks the live page, after scripts. The full report reads the HTML the server sends. They can differ, and the popup points out the important differences.
+- Titles, thresholds and wording are copied from the server in `frontend/rules.js`. `tests/test_extension_static.py` fails if they drift.
 
-The popup validates the bounded response shape before rendering the deterministic score, categories, checks, evidence, metadata, and transport signals. AI recommendations are labeled separately and may show `available`, `unavailable`, `timed_out`, `invalid_response`, or `configuration_error` without hiding deterministic findings.
+## Checks
 
-The extension requests a nine-second analysis budget within its ten-second
-transport deadline. A compatible API uses that budget to skip or cancel slow
-optional recommendations and return the completed deterministic report.
-Upgrade the API and reload the unpacked extension to use this behavior.
-[API budget details](ai-integration.md#timeouts-and-failures)
+```bash
+python -m pytest tests/test_extension_static.py
+cd web && npm run test:extension
+```
 
-401/403 responses show a credential message, 429 responses respect the server's `Retry-After` value without automatic retries, and network, timeout, malformed-response, SSRF, and server failures show sanitized messages. API request IDs are displayed when available for support.
-
-All API-returned values are rendered through `textContent` or explicit DOM nodes. The extension has no inline scripts, `eval`, dynamic code, `innerHTML`, or executable remote content.
+The second command installs the folder in a temporary Chromium profile and clicks the toolbar icon through the DevTools protocol, with a local test site and a stand-in for the app.

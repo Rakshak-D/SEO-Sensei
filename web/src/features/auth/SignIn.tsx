@@ -32,7 +32,6 @@ export function SignIn({ available, message, onSignIn, onRetry, onOpenDemo }: Pr
 
   return (
     <section className="entry-shell login-shell" aria-labelledby="login-title">
-      <p className="eyebrow">Restricted access</p>
       <h1 id="login-title" tabIndex={-1}>Sign in to analyze a page.</h1>
       {available ? (
         <>

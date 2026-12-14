@@ -1,19 +1,32 @@
 {
   "manifest_version": 3,
-  "name": "SEO-Sensei",
-  "version": "1.1.0",
-  "description": "A thin authenticated client for deterministic SEO analysis.",
-  "permissions": ["activeTab", "storage"],
-  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "name": "SEO Sensei",
+  "version": "2.0.1",
+  "description": "See what’s wrong with the page you’re on, how it looks in search results, and how to fix it.",
+  "minimum_chrome_version": "111",
+  "permissions": ["activeTab", "scripting", "storage"],
   "action": {
+    "default_title": "Check this page",
     "default_popup": "popup.html",
-    "default_icon": "icon.png"
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+S" }
+    }
   },
   "options_page": "options.html",
   "icons": {
-    "128": "icon.png"
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'"
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
   }
 }

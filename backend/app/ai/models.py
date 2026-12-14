@@ -63,6 +63,61 @@ class AIRecommendationsResult(BaseModel):
     message: Annotated[str, StringConstraints(max_length=300)] | None = None
 
 
+class CopyDraft(BaseModel):
+    """One proposed title or description, tied to a supplied page by position."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: int = Field(ge=0, le=50)
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
+    source_quote: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
+
+
+class CopyDraftsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    drafts: list[CopyDraft] = Field(default_factory=list, max_length=12)
+
+
+class SiteClaim(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    statement: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
+    page: int = Field(ge=0, le=100)
+    source_quote: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
+
+
+class SiteAnswerResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=900)]
+    claims: list[SiteClaim] = Field(default_factory=list, max_length=12)
+
+
+class FixAdviceResponse(BaseModel):
+    """Help with one observed issue, written for the platform the owner uses."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    meaning: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=900)]
+    steps: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]] = Field(
+        min_length=1, max_length=8
+    )
+
+
+class PlannedIssue(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    issue: int = Field(ge=0, le=60)
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
+
+
+class PlanResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    plan: list[PlannedIssue] = Field(min_length=1, max_length=12)
+
+
 class ArticleGenerationResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

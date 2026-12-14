@@ -25,7 +25,9 @@ def api_client() -> DashboardAPIClient | None:
     settings = get_settings()
     if not settings.api_base_url or not settings.dashboard_api_access_token:
         return None
-    return DashboardAPIClient(settings.api_base_url, settings.dashboard_api_access_token, settings.request_timeout_seconds)
+    return DashboardAPIClient(
+        settings.api_base_url, settings.dashboard_api_access_token, settings.request_timeout_seconds
+    )
 
 
 def basic_url_error(value: str) -> str | None:
@@ -158,7 +160,9 @@ st.caption("A disciplined SEO workbench: inspect what the page actually exposes,
 
 client = api_client()
 if client is None:
-    st.error("Dashboard API configuration is incomplete. Set API_BASE_URL and DASHBOARD_API_ACCESS_TOKEN in the dashboard environment.")
+    st.error(
+        "Dashboard API configuration is incomplete. Set API_BASE_URL and DASHBOARD_API_ACCESS_TOKEN in the dashboard environment."
+    )
 else:
     with st.sidebar:
         st.subheader("API connection")
@@ -174,7 +178,9 @@ else:
 
     st.header("Analyze a page")
     with st.form("analysis_form"):
-        url = st.text_input("Page URL", placeholder="https://example.com", help="The API performs all fetching and SSRF checks.")
+        url = st.text_input(
+            "Page URL", placeholder="https://example.com", help="The API performs all fetching and SSRF checks."
+        )
         include_ai = st.checkbox("Request optional Gemini recommendations", value=True)
         submitted = st.form_submit_button("Analyze page", type="primary", use_container_width=True)
 

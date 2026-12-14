@@ -16,6 +16,21 @@ The fetcher pins the first validated global address into a custom `httpcore` net
 
 This is a process-local mitigation. It assumes the selected HTTP client/httpcore transport and the operating system route traffic directly to the requested literal address. It does not protect against a compromised host kernel, a malicious network middlebox, or future code that bypasses `SafeFetcher`. Any new outbound HTTP feature must use this fetcher or implement an equivalent reviewed policy.
 
+### Test addresses and blocked destinations
+
+Two different controls mention addresses, and passing one says nothing about the other.
+
+| | What it decides | Examples |
+| --- | --- | --- |
+| `tests/test_web_security.py` | Which hosts may be *written* in browser source. It stops shipped code from calling an outside service. | Shipped code: an exact list of four. Test files: names reserved by RFC 2606 and RFC 6761, such as `saltmarsh.example`, `a.test`, `example.com` |
+| `SafeFetcher` | Which destinations the server may *contact*, whatever was typed. | Always refused: private, loopback, link-local (including cloud metadata), multicast and reserved addresses, and names that resolve to any of them |
+
+A visitor's address is never approved by its name. `localhost`, `127.0.0.1`, `10.0.0.5`, `169.254.169.254` and a public name with a private DNS answer are all refused before a connection. Reserved names such as `site.example` are safe in tests because no real website can own them, and the tests that use them replace the fetcher.
+
+The source check had been loosened to a pattern that also let names like `example.com.evil.net` through. It now compares whole hosts, uses an exact list for shipped code, and has its own tests. `SafeFetcher` was not changed by that edit.
+
+The incomplete-body test sets a 0.05 second limit in place of 0.01. Windows measures time in steps of about 0.016 seconds, so a 0.01 limit could expire on the first tick, before the second read that the test checks for. The production limit (5 seconds) and the assertions, a 408 reply, a cancelled read and no session created, are the same.
+
 ## Redirect policy
 
 Automatic redirects are disabled. Redirects are followed manually up to `MAX_REDIRECTS` (default three). Each `Location` is resolved relative to the current URL and revalidated. Cross-host redirects are rejected by default, as are unsupported schemes, credentials, unsafe destinations, malformed locations, and redirect loops that exhaust the limit. The returned redirect chain is bounded.
@@ -36,7 +51,7 @@ Only `text/html` and `application/xhtml+xml` are processed. A missing or unknown
 
 Fetch failures use typed internal categories such as `blocked_destination`, `dns_resolution_failed`, `connection_timeout`, `unsafe_redirect`, `unsupported_content_type`, and `response_too_large`. The crawler returns only bounded status/error metadata to its callers; the API maps failures to safe public errors. Raw exception text, response bodies, arbitrary remote headers, credentials, and query strings are not returned or logged by the fetcher.
 
-The bearer-authenticated `/analyse-url` and `/boost-seo` routes use the same public fetch-error mapping as browser analysis: invalid URLs and unsupported schemes return sanitized `422` errors; explicit `blocked_destination` and `unsafe_redirect` categories return `422 destination_blocked`; remote fetch failures return sanitized `502 resource_unavailable`. Unknown or malformed failure metadata is treated as unavailable and never as proof of a policy block. The error envelope and request-ID headers remain unchanged for extension clients.
+The bearer-authenticated `/analyse-url` and `/boost-seo` routes use the same public fetch-error mapping as browser analysis: invalid URLs and unsupported schemes return sanitized `422` errors; explicit `blocked_destination` and `unsafe_redirect` categories return `422 destination_blocked`; remote fetch failures return sanitized `502 resource_unavailable`. Unknown or malformed failure metadata is treated as unavailable and never as proof of a policy block. The error envelope and request-ID headers remain unchanged.
 
 ## No arbitrary proxy behavior
 
@@ -50,7 +65,7 @@ Protected operations use an in-process limiter keyed by a non-reversible token f
 
 Forwarded client-IP headers are trusted only through the explicit proxy policy documented below. Direct or untrusted peers use the direct socket address. CORS origins are configuration-driven, wildcard origins are rejected, and the `Authorization` header is explicitly allowed for configured origins. Authenticated API responses are marked `Cache-Control: no-store`.
 
-The Chrome extension contains no bundled deployment credential. It can be configured by an operator with a locally stored token for a self-hosted/private deployment, but it is not a multi-user identity system and should not distribute one shared token to an untrusted public audience. The extension requests access only for its configured API origin.
+The Chrome extension holds no credential and never calls this API. It reads the open page after the user clicks its icon, and hands only an address to the web app. It has no host permission. See the [extension guide](extension.md).
 
 ## Restricted browser-session foundation
 
@@ -80,6 +95,39 @@ The shared FastAPI request middleware reads and counts actual ASGI request-body 
 Admitted browser analysis is limited to 6 requests/minute and 30/hour per configured username, 12/minute and 60/hour per trusted client IP, and 30/minute and 150/hour process-wide. At most two analyses run at once, with one per user. Admission is atomic and non-queuing, tracking is bounded, and a denied request does not refresh session idle activity. A request admitted to work refreshes idle activity without extending its absolute expiry. Budgets and sessions are process-local: restarts clear them, and multiple workers/instances are unsupported. Admitted audits use the shared bounded `SafeFetcher` client pool.
 
 The browser namespace rejects requests carrying an Origin other than the configured browser origin before the global CORS middleware can expose a response. This prevents the legacy extension CORS allowlist from exposing browser-session bootstrap data; CORS is not authentication. The browser-analysis route exposes only deterministic `SEOAnalysis` fields, not AI recommendations, business severity, ranking/index status, DOM locations, saved reports, or external performance measurements. `blocked_destination` is returned only for fetcher categories that explicitly identify blocked destinations or unsafe redirects; other fetch failures use a generic unavailable response.
+
+## Opt-in site crawls and visitor AI
+
+`GUEST_CRAWL_ENABLED` and `GUEST_AI_ENABLED` are off by default and need
+`GUEST_AUDITS_ENABLED=true`. They add `crawl`, `recheck`,
+`drafts`, `ask`, `advise` and `plan` under `/api/guest/v1/` behind the same session cookie,
+CSRF value, exact origin and trusted HTTPS checks described below.
+
+- **Destinations.** Each page, robots.txt file and sitemap goes through
+  SafeFetcher as its own request. The crawler stays on one host. SafeFetcher
+  still refuses a cross-host redirect and now reports the refused address. Only
+  a change of leading `www` is then crawled, as a new request with every check
+  repeated. Any other host is offered to the visitor and not contacted.
+- **Courtesy.** The crawler obeys robots.txt as `seo-sensei`, makes at most
+  `GUEST_CRAWL_CONCURRENCY` requests at once, drops to one when a site returns
+  429 or 503, and stops after three.
+- **Cost.** A crawl is bounded by pages, seconds, visitor, address and a daily
+  total. Its bot check is the same single-use Turnstile token as an audit. AI
+  routes need a session that has passed that check, and have their own limits.
+  One crawl can cause `GUEST_CRAWL_MAX_PAGES` outgoing requests, so review the
+  daily total before enabling it.
+- **Rechecks.** A recheck reads up to 10 named pages of one origin and follows no
+  links. It and the single-page check share their own hourly budget.
+- **Leaving.** When a visitor stops or disconnects, outgoing requests are
+  cancelled first and the concurrency slot is returned after.
+- **AI input.** The browser sends back page text from its own stored crawl, so
+  that text is untrusted. It is bounded, passed to the model as data, and the
+  reply is plain text. A quote that is not in the submitted page is removed,
+  and an answer with no verified quote is not shown. A draft containing a number
+  that is absent from the page is flagged. Fix steps that contain a web address
+  the visitor did not supply are dropped.
+- **Storage.** The server keeps no crawl. Results are in the visitor's
+  IndexedDB, readable by anyone using that browser profile.
 
 ## Opt-in anonymous guest audits
 
@@ -156,9 +204,9 @@ a separately reviewed shared coordination system. The normal Compose
 configuration does not enable guest audits. Public enablement remains blocked
 until the deployment topology and capacity have been reviewed.
 
-The shipped Caddyfile forwards `/api/guest/v1/session` and
-`/api/guest/v1/analyse-url` on the application host with request body ceilings
-of 1 KB and 4 KB respectively. Both routes set `Cache-Control: no-store`.
+The shipped Caddyfile forwards the guest session, analysis, crawl, recheck and
+AI routes on the application host, each with its own request body ceiling.
+They set `Cache-Control: no-store`.
 Other guest paths on the application host and the entire guest namespace on
 the extension API host return 404.
 
@@ -178,8 +226,8 @@ secrets. A dummy Siteverify reply omits the configured action and uses a fixed
 hostname, so production hostname and action verification requires a real
 widget and its matching secret. [Cloudflare testing guidance](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
 
-S1-C exposes no Gemini, PageSpeed Insights, article, boost, or other paid route.
-Guest paid-feature budget is zero. The 250/day deterministic request ceiling is
+With `GUEST_AI_ENABLED=false`, visitors reach no Gemini, article, boost or other
+paid route. The 250/day deterministic request ceiling is
 a request-count resource budget, not a dollar-accurate hosting-cost meter.
 Turnstile's [server-side validation guidance](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
 requires verification at the server; the [getting-started guide](https://developers.cloudflare.com/turnstile/get-started/)
@@ -196,7 +244,7 @@ the established `SEOAnalysis` contract; those fields are never placed in logs.
 
 The production Caddyfile serves the built React assets on `APP_DOMAIN`. It forwards `/api/browser/v1` and nested paths to FastAPI without stripping the prefix and applies an 8 KiB proxy body ceiling; FastAPI still enforces the stricter 4 KiB actual streamed-body limit for URL analysis. Unknown `/api/*` paths on the app host return 404 rather than the SPA fallback. Static HTML and browser API responses use `Cache-Control: no-store`; fingerprinted Vite assets may be cached as immutable.
 
-`API_DOMAIN` continues to proxy the legacy bearer API for the separately configured extension, but Caddy rejects `/api/browser/v1*` before it reaches FastAPI. FastAPI's session authorization and browser-origin middleware remain independent of this ingress rule. The browser namespace has no API-domain CORS path. App-domain access logging is disabled to avoid recording user-supplied route/search state. API-domain logs remove Authorization, Cookie, CSRF, and selected credential-like query values.
+`API_DOMAIN` continues to proxy the legacy bearer API for the dashboard and scripts, but Caddy rejects `/api/browser/v1*` before it reaches FastAPI. FastAPI's session authorization and browser-origin middleware remain independent of this ingress rule. The browser namespace has no API-domain CORS path. App-domain access logging is disabled to avoid recording user-supplied route/search state. API-domain logs remove Authorization, Cookie, CSRF, and selected credential-like query values.
 
 The normal Compose configuration sets `BROWSER_AUTH_ENABLED=false` and mounts no account source. `compose.browser-auth.yaml` is an explicit opt-in overlay that mounts an external account file read-only. It must meet the API's existing owner/mode checks; do not relax those checks for Windows bind-mount behavior. The API is exposed only on the Compose network. The dashboard remains an internal service without a Caddy route; the development Compose overlay binds its optional port to host loopback.
 

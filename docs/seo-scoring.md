@@ -1,6 +1,6 @@
 # Deterministic SEO scoring
 
-SEO Sensei uses deterministic scoring model version `1.7`. The score summarizes the fetched evidence for the checks below. Search rankings, current index status, traffic, user experience and rich-result eligibility require separate evidence.
+SEO Sensei uses deterministic scoring model version `1.8`. The score summarizes the fetched evidence for the checks below. Search rankings, current index status, traffic, user experience and rich-result eligibility require separate evidence.
 
 ## Categories and weights
 
@@ -23,6 +23,11 @@ The eight weights still sum to 100. The score calculation is unchanged from vers
 4. Sum the rounded category contributions, round to the nearest integer, and clamp the result to `0..100`.
 
 Formally, for category `c`, `category_c = round2(weight_c * (sum(points_c) / sum(max_points_c)))`; an empty denominator uses ratio `1`. `overall = clamp(round(sum(category_c)), 0, 100)`, using Python's built-in `round` behavior (ties to even). Checks, weights, and thresholds are deterministic and use no current time, randomness, Gemini output, or network access in the scoring calculation.
+
+## Version 1.8 observations
+
+- A link counts as unreadable only when it has an `href` and gives a screen reader nothing to announce: no text, no `aria-label` or `title`, and no alt text on an image inside it. Earlier versions looked at visible text alone, so a logo link with correct alt text was reported and stayed reported after the suggested fix. Named anchors without an `href` and `href="#"` controls with text are no longer counted. [Accessible name computation](https://www.w3.org/TR/accname-1.2/)
+- The score weights, check IDs and response shape are stable. Scores can rise by one or two points on pages with labelled icon links.
 
 ## Version 1.7 observations
 

@@ -57,7 +57,7 @@ def all_pass_html() -> str:
 def test_empty_alt_is_not_counted_as_missing_or_failed_by_itself() -> None:
     result = analyze('<html><body><img src="/ornament.svg" alt="" role="presentation"></body></html>')
 
-    assert result.deterministic_score.version == "1.7"
+    assert result.deterministic_score.version == "1.8"
     assert result.images.total == 1
     assert result.images.with_alt == 1  # Legacy count: an alt attribute is present.
     assert result.images.missing_alt == 0
@@ -244,7 +244,7 @@ def test_repeated_analysis_is_identical_and_legacy_fields_remain_available() -> 
     second = analyze(html)
 
     assert first.model_dump(mode="json") == second.model_dump(mode="json")
-    assert first.deterministic_score.version == "1.7"
+    assert first.deterministic_score.version == "1.8"
     assert first.checks[0].title == "HTML retrieval succeeded"
     assert first.checks[0].recommendation
     assert "with_alt" in first.images.model_dump()
@@ -312,7 +312,7 @@ def test_v11_preserves_all_version_10_fixture_scores_and_check_statuses() -> Non
     for name, expected in samples.items():
         result = analyze(Path("tests/fixtures", name).read_text(encoding="utf-8"))
         summary = result.findings_summary
-        assert result.deterministic_score.version == "1.7"
+        assert result.deterministic_score.version == "1.8"
         assert result.deterministic_score.overall_score == expected["score"]
         assert (
             summary.raw_passes,
@@ -444,7 +444,7 @@ def test_json_ld_finding_grammar_preserves_v11_analysis(
     result = analyze(html)
     json_ld = check(result, "json_ld")
 
-    assert result.deterministic_score.version == "1.7"
+    assert result.deterministic_score.version == "1.8"
     assert result.deterministic_score.overall_score == expected_score
     assert tuple(item.id for item in result.checks) == tuple(item.id for item in analyze(all_pass_html()).checks)
     assert json_ld.status == expected_status
@@ -576,3 +576,20 @@ def test_multiple_blocking_findings_select_one_stable_plain_verdict() -> None:
     ]
     assert first.findings_summary.verdict == "This page tells Google web search not to index it."
     assert second.findings_summary.verdict == first.findings_summary.verdict
+
+
+@pytest.mark.parametrize(
+    ("link", "unreadable"),
+    [
+        ('<a href="/x"></a>', 1),
+        ('<a href="/x"><img src="/i.png"></a>', 1),
+        ('<a href="/x"><img src="/i.png" alt=""></a>', 1),
+        ('<a href="/x"><img src="/i.png" alt="Home"></a>', 0),
+        ('<a href="/x" aria-label="Home"><svg></svg></a>', 0),
+        ('<a href="/x"><svg aria-label="Home"></svg></a>', 0),
+        ('<a href="#">Menu</a>', 0),
+        ('<a id="top"></a>', 0),
+    ],
+)
+def test_a_link_is_unreadable_only_without_an_accessible_name(link: str, unreadable: int) -> None:
+    assert analyze(f"<html><body>{link}</body></html>").links.empty_anchors == unreadable

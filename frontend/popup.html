@@ -1,39 +1,23 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SEO-Sensei</title>
-    <link rel="stylesheet" href="popup.css">
-</head>
-<body>
-    <main class="shell">
-        <header class="brand-bar">
-            <div class="brand-mark" aria-hidden="true">⌁</div>
-            <div><p class="eyebrow">SEO-SENSEI / FIELD NOTE</p><h1>Page inspection</h1></div>
-            <button id="settingsBtn" class="icon-button" type="button" aria-label="Open settings">⚙</button>
-        </header>
-        <section class="page-context" aria-labelledby="pageLabel">
-            <p id="pageLabel" class="eyebrow">CURRENT TAB</p>
-            <p id="pageHost" class="page-host">No page selected</p>
-            <p id="pageTitle" class="page-title">Open a webpage, then analyze it.</p>
-        </section>
-        <button id="analyzeBtn" class="primary-button" type="button">Analyze current page <span aria-hidden="true">↗</span></button>
-        <p id="statusText" class="status-text" role="status">The API performs all fetching and safety checks.</p>
-        <section id="errorPanel" class="notice error-notice" hidden aria-live="polite">
-            <strong id="errorTitle">Analysis unavailable</strong><span id="errorMessage"></span><small id="errorRequestId"></small>
-        </section>
-        <section id="results" hidden aria-live="polite">
-            <div class="score-panel"><div><p class="eyebrow">DETERMINISTIC SCORE</p><p id="scoreValue" class="score-value">—</p><p class="muted">Reproducible page evidence</p></div><div id="scoreRing" class="score-ring" aria-hidden="true"><span id="scoreRingValue">—</span></div></div>
-            <div id="categoryGrid" class="category-grid"></div>
-            <section class="section-block"><div class="section-heading"><h2>Priority checks</h2><span id="checkCount" class="count-pill">0</span></div><div id="checksList" class="checks-list"></div></section>
-            <details class="detail-group" open><summary>Page signals</summary><div id="pageSignals" class="detail-content"></div></details>
-            <details class="detail-group"><summary>Transport</summary><div id="transportSignals" class="detail-content"></div></details>
-            <section class="ai-panel"><div class="section-heading"><h2>AI recommendations</h2><span class="ai-badge">OPTIONAL</span></div><p id="aiState" class="muted">Request analysis to see optional recommendations.</p><div id="aiList" class="ai-list"></div></section>
-        </section>
-        <footer class="footer-row"><span>Evidence first · AI second</span><button id="optionsLink" class="text-button" type="button">API settings</button></footer>
-    </main>
-    <script src="api-client.js"></script>
-    <script src="popup.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8">
+    <title>SEO Sensei</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body class="popup">
+    <header class="bar">
+      <img src="icons/wordmark.svg" alt="SEO Sensei" height="28">
+      <button type="button" id="settings" class="bar-link">Settings</button>
+    </header>
+    <main id="main" aria-live="polite" aria-busy="true"><p class="wait">Reading this page</p></main>
+    <footer id="footer" hidden>
+      <p id="app-note" role="status"></p>
+      <div class="actions">
+        <button type="button" id="full-report" class="button solid">Open full report</button>
+        <button type="button" id="whole-site" class="button">Check whole website</button>
+      </div>
+    </footer>
+  </body>
 </html>

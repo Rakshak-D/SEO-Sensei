@@ -11,8 +11,8 @@ Internet → OCI security rules → Ubuntu LTS ARM64 VM → Docker Compose → C
 ```
 
 Only Caddy is public. The API and dashboard use private Docker networking. The
-dashboard calls `http://api:8000` inside that network, while browsers and the
-extension use the public API hostname.
+dashboard calls `http://api:8000` inside that network, while outside
+clients of the bearer API use the public API hostname.
 
 ## Free-tier scope and prerequisites
 
@@ -108,9 +108,9 @@ api.example.com  A  <VM public address>
 ```
 
 Once DNS resolves and ports 80/443 are reachable, Caddy obtains certificates,
-redirects HTTP to HTTPS, and proxies the configured hosts. Set the extension's
-API base URL to `https://api.example.com` and open the dashboard at
-`https://app.example.com`, replacing the examples.
+redirects HTTP to HTTPS, and proxies the configured hosts. Open the app at
+`https://app.example.com`, replacing the example, and enter the same address in
+the Chrome extension's settings.
 
 The custom domain is not included in OCI Always Free. Do not expose bearer-token
 API traffic over plain HTTP on a public IP.

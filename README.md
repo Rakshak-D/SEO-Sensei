@@ -114,8 +114,8 @@ operator budget. Sessions and counters reset on restart. Only inspect pages
 you have permission to fetch.
 
 To recover, clone this repository at v2.0.2 and follow Local startup.
-For hosting, use the root Dockerfile on Render Free with automatic deploys
-from product/site-workspace. Set OPERATOR_VERIFIER privately to an Argon2id
+For hosting, use the root Dockerfile on Render Free. Set the production branch to
+`main` and enable automatic deploys after verifying the release commit. Set OPERATOR_VERIFIER privately to an Argon2id
 verifier for a random password using the parameters in tools/provision_browser_user.py.
 Only the username operator is provisioned. Render supplies the hostname, port
 and commit. Keep the workspace free of payment methods to prevent overages.

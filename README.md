@@ -1,6 +1,9 @@
-<img src="web/public/brand/wordmark.svg" alt="SEO Sensei" width="298">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/public/brand/wordmark-on-dark.svg">
+  <img src="web/public/brand/wordmark.svg" alt="SEO Sensei" width="298" height="64">
+</picture>
 
-[Explore the hosted report](https://seo-sensei-rd.onrender.com/) · [Operator sign-in](https://seo-sensei-rd.onrender.com/?access=operator) · [Chrome extension](https://github.com/Rakshak-D/SEO-Sensei/releases/tag/v2.0.1)
+[Explore the hosted report](https://seo-sensei-rd.onrender.com/?crawl=example) · [Operator sign-in](https://seo-sensei-rd.onrender.com/?access=operator) · [Chrome extension](https://github.com/Rakshak-D/SEO-Sensei/releases/tag/v2.0.1)
 
 The public portfolio opens a recorded 53-page example. It works without a key.
 Choose **Sign in** in the yellow workspace to inspect one public HTML page,
